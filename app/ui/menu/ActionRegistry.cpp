@@ -1,6 +1,7 @@
 #include "ActionRegistry.h"
 
 #include "menu/CommandIds.h"
+#include "menu/PlatformShortcuts.h"
 #include "PlatformShell.h"
 
 #include "core/i18n/NativeLanguage.h"
@@ -49,11 +50,16 @@ struct DefKey {
 
 const std::vector<DefKey>& defaultKeys()
 {
-    static const std::vector<DefKey> keys = {
+    static const std::vector<DefKey> keys = [] {
+        std::vector<DefKey> v = {
 #define NPP_DEFKEY(vk, id, c, a, s, name) {vk, id, c, a, s},
 #include "menu/DefaultShortcuts.inc"
 #undef NPP_DEFKEY
-    };
+        };
+        for (DefKey& k : v)
+            applyPlatformKeyOverride(k);
+        return v;
+    }();
     return keys;
 }
 

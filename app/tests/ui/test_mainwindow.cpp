@@ -137,6 +137,27 @@ private slots:
         qApp->removeEventFilter(&handler);
     }
 
+    // macOS: defaults that clash with system shortcuts are remapped (menu/PlatformShortcuts.h)
+    void platformDefaultShortcuts()
+    {
+        CommandLine c;
+        c.noSession = true;
+        auto w = makeWindow(c);
+        auto keys = [&w](int id) { return w->actions()->action(id)->shortcuts(); };
+#if defined(Q_OS_MACOS)
+        // Qt::CTRL is Cmd here
+        QCOMPARE(keys(IDM_SEARCH_REPLACE), QList<QKeySequence>{QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_H)});
+        QCOMPARE(keys(IDM_SEARCH_MARK), QList<QKeySequence>{QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_M)});
+        QCOMPARE(keys(IDM_EDIT_BLOCK_COMMENT), QList<QKeySequence>{QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_Slash)});
+        QCOMPARE(keys(IDM_EDIT_AUTOCOMPLETE), QList<QKeySequence>{QKeySequence(Qt::ALT | Qt::Key_Escape)});
+        QCOMPARE(keys(IDM_FILE_EXIT), QList<QKeySequence>{QKeySequence(Qt::CTRL | Qt::Key_Q)});
+        QCOMPARE(keys(IDM_SETTING_PREFERENCE), QList<QKeySequence>{QKeySequence(Qt::CTRL | Qt::Key_Comma)});
+#else
+        QCOMPARE(keys(IDM_SEARCH_REPLACE), QList<QKeySequence>{QKeySequence(Qt::CTRL | Qt::Key_H)});
+        QCOMPARE(keys(IDM_EDIT_BLOCK_COMMENT), QList<QKeySequence>{QKeySequence(Qt::CTRL | Qt::Key_Q)});
+#endif
+    }
+
     void openEditSaveCloseReopen()
     {
         const QString path = work("a.txt");

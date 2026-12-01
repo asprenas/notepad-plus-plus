@@ -315,7 +315,7 @@ private slots:
     {
         ShortcutMapper sm(m_w->shortcuts(), m_w->actions(), &m_w->nativeLanguage());
         QVERIFY(sm.rows().size() > 300);
-        QVERIFY(sm.conflicts().isEmpty());
+        QVERIFY2(sm.conflicts().isEmpty(), qPrintable(sm.conflicts().join(QStringLiteral("; "))));
         KeyCombo ctrlN;
         ctrlN.ctrl = true;
         ctrlN.key = 'N';
@@ -325,7 +325,7 @@ private slots:
         f12.key = 0x7B; // VK_F12
         f12.ctrl = f12.alt = f12.shift = true;
         QVERIFY(sm.setKey(0, IDM_FILE_CLOSE, f12));
-        QVERIFY(sm.conflicts().isEmpty());
+        QVERIFY2(sm.conflicts().isEmpty(), qPrintable(sm.conflicts().join(QStringLiteral("; "))));
         const ShortcutsFile out = sm.result();
         bool found = false;
         for (const auto& c : out.internalCommands)

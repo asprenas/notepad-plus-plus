@@ -386,9 +386,15 @@ void MainWindow::registerWindowCommands()
         r->setHandler(s.id, {[this, s] { sortTabs(s.key, s.asc); }, [this] { return currentPane()->count() > 1; }});
     r->setHandler(IDM_WINDOW_MRU_FIRST, {[] {}, [] { return false; }});
 
-    // Ctrl+Tab / Ctrl+Shift+Tab (upstream IDC_NEXT_DOC / IDC_PREV_DOC, not in the menus)
+    // Ctrl+Tab / Ctrl+Shift+Tab (upstream IDC_NEXT_DOC / IDC_PREV_DOC, not in the menus).
+    // macOS: Qt::CTRL is Cmd and Cmd+Tab is the app switcher; use the real Control key.
+#if defined(Q_OS_MACOS)
+    const auto docSwitchMod = Qt::META;
+#else
+    const auto docSwitchMod = Qt::CTRL;
+#endif
     for (bool next : {true, false}) {
-        auto* sc = new QShortcut(next ? QKeySequence(Qt::CTRL | Qt::Key_Tab) : QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_Backtab), this);
+        auto* sc = new QShortcut(next ? QKeySequence(docSwitchMod | Qt::Key_Tab) : QKeySequence(docSwitchMod | Qt::SHIFT | Qt::Key_Backtab), this);
         sc->setContext(Qt::WindowShortcut);
         connect(sc, &QShortcut::activated, this, [this, next] { switchDocument(next); });
     }
