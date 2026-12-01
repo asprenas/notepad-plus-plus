@@ -41,12 +41,15 @@ Windows·Linux와 같은 코드베이스로 macOS 빌드·실행·배포를 지�
 | M1-01, M1-01b | 완료 | `macos-release`(Universal, 최소 14.4)·`macos-arm64-debug` 프리셋. Apple libc++ 부동소수 `from_chars`(macOS 26부터) 대신 `strtod` 계열 사용 |
 | M1-02 | 완료 | `ci/local-ci.sh --macos`(macOS 호스트 기본값): Universal 빌드, `lipo` 확인, ctest 19개, 스모크 스크린샷 통과 |
 | M1-03 | 완료 | 테스트는 임시 사용자 디렉터리 사용 (`NPP_QT_USER_DIR`, `-settingsDir`) |
-| M2-01 | 코드 완료 · 수동 확인 필요 | About/Preferences/Quit 메뉴 역할 + Cmd+, / Cmd+Q |
-| M2-02 | 완료 | `app/ui/menu/PlatformShortcuts.h` 대체표 (아래 4절). 문서 전환은 Control+Tab |
-| M2-03 | UI 테스트 통과 · 수동 확인 필요 | |
-| M2-04 | 수동 확인 필요 | Qt 기본값(마지막 창 닫으면 종료), Cmd+W = 탭 닫기 |
-| M3-01 | 완료 · 수동 확인 필요 | `FileOpenHandler` (`QFileOpenEvent`, 창 생성 전 이벤트는 대기열), UI 테스트 추가 |
-| M3-02~07 | 수동 확인 필요 | |
+| M2-01 | 완료 (수동 확인 2026-12-01) | About/Preferences/Quit 메뉴 역할 + Cmd+, / Cmd+Q. 세션 스냅샷이 켜져 있으면 저장 확인 없이 종료하고 다음 실행 때 복원(원본 동작) |
+| M2-02 | 완료 (수동 확인 2026-12-01) | `app/ui/menu/PlatformShortcuts.h` 대체표 (아래 4절). 문서 전환 Control+Tab / Control+Shift+Tab (#9) |
+| M2-03 | 완료 (수동 확인 2026-12-01) | 열기·저장·다른 이름 저장, 한글·공백 경로, 세션(탭·커서) 복원 |
+| M2-04 | 완료 (수동 확인 2026-12-01) | 마지막 창 닫으면 종료. Cmd+W 탭 닫기: 시작 직후 메뉴 상태가 갱신되지 않던 문제 수정 (#11). Window > Minimize(Cmd+M) 추가 (#11) |
+| M3-01 | 완료 (수동 확인 2026-12-01) | `FileOpenHandler` (`QFileOpenEvent`, 창 생성 전 이벤트는 대기열). Finder 다음으로 열기, Dock 드롭, `open -a`, 최소화 상태 복원 |
+| M3-02 | 부분 완료 | 조합 표시·Enter·Cmd+S·찾기 입력란 정상. 조합 중 방향키에서 글자가 사라지고 제어 문자가 들어가던 문제 수정 (#12). **한자 변환(Option+Return)은 편집기에서 동작 안 함** (아래 알려진 문제) |
+| M3-03 | 완료 (수동 확인 2026-12-01) | 도킹·플로팅·모니터 이동 정상. Fluent 툴바 아이콘·고정 탭 아이콘 HiDPI 대응 (#13). 기본(standard) 아이콘 세트는 16px BMP뿐이라 HiDPI에서 흐림(원본과 같음) |
+| M3-04 | 부분 완료 | 시스템 따르기 즉시 반영. 시스템 다크 + 앱 라이트 모드에서 창이 어둡던 문제 수정 (#13). 다크 모드 대비는 수동 확인 필요 |
+| M3-05~07 | 수동 확인 필요 | |
 | M4-01 | 완료 | `app/ui/resources/macos/Info.plist.in`, `iconutil`로 만든 `.icns` |
 | M4-02 | 완료 | `ci/package-macos.sh` → `dist/notepadpp-qt-<version>-macos-universal.dmg`. `ci/release.sh --macos-dmg FILE`로 릴리스에 추가 |
 | M4-03 | 완료 | ad-hoc 서명, `codesign --verify --deep --strict` 통과 |
@@ -54,6 +57,10 @@ Windows·Linux와 같은 코드베이스로 macOS 빌드·실행·배포를 지�
 | M4-05 | 스모크 완료 | Rosetta(`arch -x86_64`)로 파일 열기·스크린샷 통과. 저장·플러그인은 수동 확인 |
 | M5-01 | 부분 완료 | 플러그인을 `.dylib`로 빌드, `ui.plugins` 테스트 통과(사용자 플러그인 폴더). `Contents/PlugIns` 로드는 수동 확인 |
 | M5-02 | 수동 확인 필요 | |
+
+#### 알려진 문제
+
+- **M3-02 한자 변환**: 2벌식에서 조합 중 Option+Return을 누르면 편집기(Scintilla)에서는 후보창 없이 글자가 확정된다. 찾기 대화상자 입력란(QLineEdit)에서는 동작한다. 입력기 이벤트 기록: 조합 문자열을 한 번 더 보낸 뒤 확정하며, 그 사이 `ImSurroundingText`·`ImCurrentSelection` 조회가 없다. 앱 단축키 충돌·입력기 초기화 호출은 없음을 확인했고, `ImEnabled`·`ImAbsolutePosition`·`ImAnchorPosition` 응답과 조합 제외 주변 텍스트(#12)로도 바뀌지 않았다. 다음 단계: QLineEdit과 `ScintillaEditBase`의 `QInputMethodQueryEvent` 비교(조회 기록용 작은 시험 앱), Qt cocoa의 `NSTextInputClient` 호출 확인. 저장소 이슈가 꺼져 있어 여기에 기록한다.
 
 ### M0. M2 개발 환경
 
@@ -116,7 +123,10 @@ ad-hoc 서명 dmg를 다른 Mac에 내려받으면 quarantine 때문에 Gatekeep
 
 ## 4. macOS 설계 메모
 
-- **단축키**: Qt가 `Ctrl`을 `Cmd`로 매핑. 표시도 ⌘ 기호로 바뀌므로 문서·단축키 대화상자 표기 확인. 시스템 예약과 겹치는 기본값은 `menu/PlatformShortcuts.h`에서 바꾼다: Replace Cmd+Shift+H, Mark Cmd+Shift+M, 블록 주석 Cmd+Option+/ (Cmd+/는 Scintilla `SCI_WORDPARTLEFT`), 스트림 주석 Cmd+Option+Shift+/, 자동 완성 Option+Esc, 경로 완성 Option+Shift+Esc, 문서 전환 Control+Tab, 종료 Cmd+Q, 환경설정 Cmd+,.
+- **단축키**: Qt가 `Ctrl`을 `Cmd`로 매핑. 표시도 ⌘ 기호로 바뀌므로 문서·단축키 대화상자 표기 확인. 시스템 예약과 겹치는 기본값은 `menu/PlatformShortcuts.h`에서 바꾼다: Replace Cmd+Shift+H, Mark Cmd+Shift+M, 블록 주석 Cmd+Option+/ (Cmd+/는 Scintilla `SCI_WORDPARTLEFT`), 스트림 주석 Cmd+Option+Shift+/, 자동 완성 Option+Esc, 경로 완성 Option+Shift+Esc, 문서 전환 Control+Tab, 종료 Cmd+Q, 환경설정 Cmd+,. 최소화 Cmd+M은 macOS가 메뉴 항목으로만 처리하므로 Window > Minimize 항목을 둔다.
+- **메뉴 상태**: macOS 단축키(key equivalent)는 메뉴를 열지 않고 항목의 활성 상태를 확인한다. 상태 갱신을 `aboutToShow`에만 두지 말고 현재 문서 변경·창 활성화 때도 갱신한다.
+- **IME**: macOS 한국어 입력기는 조합 중 방향키를 조합 글자 없이 제어 문자(0x1C~0x1F)로만 확정한다. `ScintillaEditBase`에서 마지막 조합을 유지하고 커서를 옮긴다("Notepad++ Qt port" 주석, CRLF 유지).
+- **외관**: 네이티브 위젯은 Qt 색 구성을 따른다. 앱 모드에 맞춰 `QStyleHints::setColorScheme`으로 고정하고, 시스템 따르기일 때만 해제한다.
 - **파일 열기**: Finder/Dock에서 여는 파일은 명령줄 인자가 아니라 `QFileOpenEvent`로 온다. `QApplication` 이벤트 필터에서 처리.
 - **플러그인 경로**: `.dylib`, `<번들>/Contents/PlugIns/`, `~/Library/Application Support/Notepad++Qt/plugins/`.
 - **외부 배포(향후)**: Apple Developer 계정 서명 + 공증. 공증은 hardened runtime이 필수이며, 이때 서드파티 플러그인 로드를 위해 `com.apple.security.cs.disable-library-validation` entitlement가 필요하다.
