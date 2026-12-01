@@ -1,0 +1,124 @@
+# macOS 수동 확인 체크리스트
+
+대상 장비: M2 MacBook. 작업 목록과 진행 현황은 [phase-macos.md](phase-macos.md) 3.1절을 본다. 자동 시험(`bash ci/local-ci.sh --macos`, `ci/test-package-macos.sh`)으로 확인할 수 없는 항목만 모았다.
+
+## 준비
+
+- [ ] 빌드: `cmake --preset macos-arm64-debug -DCMAKE_PREFIX_PATH="$HOME/Qt/6.12.1/macos" && cmake --build build/macos-arm64-debug`
+- [ ] 패키지: `bash ci/package-macos.sh` → `dist/notepadpp-qt-<version>-macos-universal.dmg`
+- [ ] 실제 설정을 건드리지 않도록 임시 설정 폴더로 실행:
+  ```sh
+  mkdir -p /tmp/npp-check
+  open -a "$PWD/build/macos-arm64-debug/bin/notepadpp-qt.app" --args -settingsDir=/tmp/npp-check
+  ```
+- [ ] 시스템 설정 → 키보드 → 입력 소스에 "2벌식" 추가 (M3-02)
+
+## M2. 기본 편집 동작
+
+### M2-01 메뉴바·앱 메뉴
+- [ ] 화면 상단 전역 메뉴바에 메뉴가 표시된다 (창 안 메뉴바 없음)
+- [ ] 앱 메뉴(Notepad++ Qt)에 About, Settings/Preferences…, Quit이 있다
+- [ ] 같은 항목이 원래 메뉴(?, Settings, File)에서 중복 표시되지 않는다
+- [ ] Cmd+, → 환경설정 대화상자가 열린다
+- [ ] Cmd+Q → 종료 (저장 안 한 문서가 있으면 저장 확인)
+
+### M2-02 단축키 (macOS 대체표)
+- [ ] Cmd+Shift+H → 바꾸기 대화상자 (Cmd+H는 앱 숨기기)
+- [ ] Cmd+Shift+M → 표시(Mark) 탭 (Cmd+M은 최소화)
+- [ ] Cmd+Option+/ → 블록 주석 토글, Cmd+Option+Shift+/ → 스트림 주석
+- [ ] Option+Esc → 자동 완성 목록, Option+Shift+Esc → 경로 자동 완성
+- [ ] Control+Tab / Control+Shift+Tab → 다음/이전 문서
+- [ ] 메뉴와 단축키 매퍼에 ⌘ ⌥ ⇧ ⌃ 기호로 위 단축키가 표시된다
+- [ ] Cmd+F / Cmd+S / Cmd+Z / Cmd+C·V·X / Cmd+A 등 기본 단축키 동작
+
+### M2-03 파일 작업
+- [ ] Cmd+O로 파일 열기, 편집, Cmd+S 저장 → 디스크 내용 확인
+- [ ] 다른 이름으로 저장 (Cmd+Option+S)
+- [ ] 한글 파일명, 공백이 있는 경로 열기·저장
+- [ ] 여러 파일 연 상태로 종료 → 다시 실행 시 세션(탭, 커서 위치) 복원
+
+### M2-04 앱 수명주기
+- [ ] Cmd+W → 현재 탭만 닫힘
+- [ ] 마지막 창을 닫으면 앱이 종료된다 (Dock에 남지 않음)
+- [ ] Dock 아이콘 클릭으로 최소화된 창 복원
+
+## M3. 플랫폼 통합
+
+### M3-01 Finder·Dock에서 파일 열기
+- [ ] 앱 미실행 상태: Finder에서 텍스트 파일 우클릭 → 다음으로 열기 → Notepad++ Qt → 파일이 열린다
+- [ ] 앱 실행 중: 같은 방법으로 다른 파일 → 기존 창에 새 탭으로 열리고 창이 앞으로 온다
+- [ ] 파일 여러 개를 Dock 아이콘에 드롭 → 모두 열린다
+- [ ] 터미널 `open -a "Notepad++ Qt" a.txt b.txt` → 둘 다 열린다
+- [ ] 최소화 상태에서 파일 열기 → 창이 복원된다
+
+### M3-02 한국어 2벌식 IME
+- [ ] "한글 입력" 조합 중 글자가 커서 위치에 밑줄로 표시된다
+- [ ] 한자 후보창(Option+Enter)이 커서 근처에 뜬다
+- [ ] 조합 중 Enter → 조합 확정 후 줄바꿈 (글자 누락·중복 없음)
+- [ ] 조합 중 방향키 → 조합 확정 후 커서 이동
+- [ ] 조합 중 Cmd+S → 조합 중인 글자까지 저장
+- [ ] 찾기 대화상자 입력란에서도 한글 입력 정상
+
+### M3-03 HiDPI·도킹
+- [ ] Retina 화면에서 글꼴·아이콘·탭이 선명하다 (흐릿하지 않음)
+- [ ] 외부 모니터(비 Retina)로 창 이동 → 배율이 바뀌고 글자가 깨지지 않는다
+- [ ] 패널(함수 목록, 문서 맵 등) 도킹·분리(플로팅)·다시 도킹
+- [ ] 플로팅 패널을 다른 모니터로 이동
+
+### M3-04 다크 모드
+- [ ] 설정에서 "시스템 따르기" 선택 후 시스템 설정 → 외관을 라이트↔다크 전환 → 재시작 없이 즉시 반영
+- [ ] 다크 모드에서 메뉴, 대화상자, 상태 표시줄 대비가 충분하다
+
+### M3-05 크래시 리포트
+- [ ] `build/macos-arm64-debug/bin/notepadpp-qt.app/Contents/MacOS/notepadpp-qt -settingsDir=/tmp/npp-check --crash-test` 실행 → 1초 후 종료
+- [ ] `/tmp/npp-check/crash/`에 리포트 파일 생성
+- [ ] 다시 실행하면 비정상 종료 복구 안내가 뜨고, 저장 안 한 텍스트가 복원된다
+
+### M3-06 셸 연동
+- [ ] 탭 우클릭 → "Finder에서 보기" → Finder에서 해당 파일이 선택된 채 열린다
+- [ ] "기본 앱으로 열기" → 시스템 기본 앱으로 열린다
+- [ ] "터미널에서 열기"(원래 cmd 항목) → 터미널이 파일 폴더에서 열린다
+- [ ] PowerShell 항목은 `pwsh`가 없으면 숨겨져 있다
+
+### M3-07 보호된 경로 저장
+- [ ] 쓰기 권한 없는 파일(예: `sudo touch /usr/local/npp-test.txt`) 편집 후 저장
+- [ ] 관리자 암호 요청 창(osascript)이 뜨고, 암호 입력 후 저장된다
+- [ ] 암호 창 취소 → 명확한 오류 메시지, 편집 내용 유지
+- [ ] 확인 후 테스트 파일 삭제
+
+## M4. 설치
+
+### M4-04 새 사용자 계정 설치
+- [ ] 시스템 설정 → 사용자 및 그룹에서 테스트용 표준 계정 생성, 로그인
+- [ ] dmg를 열고 앱을 Applications로 드래그
+- [ ] 처음 실행 시 Gatekeeper 차단 → "우클릭 → 열기" 또는 `xattr -dr com.apple.quarantine "/Applications/Notepad++ Qt.app"`로 실행된다
+- [ ] Qt를 설치하지 않은 계정에서도 실행된다
+- [ ] `~/Library/Application Support/Notepad++Qt/`에 설정이 생성된다
+- [ ] Finder "다음으로 열기" 목록에 Notepad++ Qt가 보이고, Finder 정보 창에서 기본 앱으로 지정 가능
+- [ ] Dock·Finder에 앱 아이콘 표시
+- [ ] 확인 후 테스트 계정 삭제
+
+### M4-05 Rosetta (x86_64)
+- [ ] `arch -x86_64 "/Applications/Notepad++ Qt.app/Contents/MacOS/notepadpp-qt"` 실행
+- [ ] 활성 상태 보기 → 종류가 "Intel"로 표시된다
+- [ ] 파일 열기·편집·저장
+- [ ] 플러그인 메뉴에 플러그인 로드 (M5 플러그인 설치 후)
+
+## M5. 플러그인
+
+### M5-01 플러그인 로드
+- [ ] 사용자 폴더: `~/Library/Application Support/Notepad++Qt/plugins/textcase/libtextcase.dylib` 복사 (빌드 결과 `build/macos-arm64-debug/plugins/textcase/`) → 재시작 → Plugins 메뉴에 Text Case
+- [ ] 번들 폴더: `<앱>/Contents/PlugIns/textcase/libtextcase.dylib`에 복사 → 재시작 → 로드
+- [ ] Text Case → UPPERCASE 동작
+
+### M5-02 서명과 플러그인
+- [ ] ad-hoc 서명된 dmg 앱(`/Applications`)에 별도 빌드 플러그인을 사용자 폴더로 넣고 로드되는지 확인
+- [ ] 번들 안에 넣은 경우 앱 서명이 깨져(`codesign --verify` 실패) 실행이 막히는지 확인하고, 막히면 사용자 폴더 사용을 문서화
+
+## 결과 기록
+
+확인을 마치면 [phase-macos.md](phase-macos.md) 3.1절 상태를 갱신하고, 문제는 이슈로 남긴다.
+
+| 날짜 | macOS 버전 | 앱 버전·커밋 | 확인자 | 비고 |
+|---|---|---|---|---|
+| | | | | |

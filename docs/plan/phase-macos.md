@@ -33,6 +33,8 @@ Windows·Linux와 같은 코드베이스로 macOS 빌드·실행·배포를 지�
 
 ### 3.1 진행 현황 (2026-12-01, M2 MacBook · macOS 27 · Qt 6.12.1)
 
+수동 확인 절차는 [phase-macos-checklist.md](phase-macos-checklist.md).
+
 | ID | 상태 | 결과 |
 |---|---|---|
 | M0-01~03 | 완료 | 도구·Universal Qt kit 설치, 빌드 절차는 `docs/build/build.md` macOS 절 |
