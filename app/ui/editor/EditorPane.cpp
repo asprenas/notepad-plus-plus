@@ -238,7 +238,9 @@ void EditorPane::setTabDecoration(core::BufferId id, const QColor& colour, bool 
         return;
     m_tabs->setTabData(index, colour);
     if (pinned) {
-        QPixmap pm(12, 12);
+        const qreal ratio = devicePixelRatioF(); // sharp on HiDPI screens
+        QPixmap pm(QSize(12, 12) * ratio);
+        pm.setDevicePixelRatio(ratio);
         pm.fill(Qt::transparent);
         QPainter p(&pm);
         p.setRenderHint(QPainter::Antialiasing);
