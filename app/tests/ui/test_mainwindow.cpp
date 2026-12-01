@@ -22,6 +22,7 @@
 #include <QFileOpenEvent>
 #include <QFileInfo>
 #include <QTemporaryDir>
+#include <QStyleHints>
 #include <QTest>
 
 using namespace npp::core;
@@ -180,6 +181,37 @@ private slots:
         QWidget* target = QApplication::focusWidget() ? QApplication::focusWidget() : w.get();
         QTest::keyClick(target, Qt::Key_W, Qt::ControlModifier);
         QCOMPARE(w->pane(0)->count(), 1);
+    }
+
+    void toolbarIconsHaveHiDpiPixmaps()
+    {
+        CommandLine c;
+        c.noSession = true;
+        auto w = makeWindow(c);
+        w->mutableConfig().gui.toolbarIconSet = "small"; // Fluent .ico set (standard is 16 px .bmp only)
+        w->applySettings();
+        const QIcon icon = w->actions()->action(IDM_FILE_NEW)->icon();
+        QVERIFY(!icon.isNull());
+        // from the 32 px frame of the .ico, not the 16 px frame upscaled by the screen
+        QCOMPARE(icon.pixmap(QSize(16, 16), 2.0).width(), 32);
+    }
+
+    void colorSchemeFollowsMode()
+    {
+        // native widgets follow Qt's colour scheme: it must be the one of the mode, not the system's
+        if (QGuiApplication::platformName() == QLatin1String("offscreen"))
+            QSKIP("the offscreen platform has no colour scheme (macOS check: phase-macos-checklist M3-04)");
+        CommandLine c;
+        c.noSession = true;
+        auto w = makeWindow(c);
+        auto& g = w->mutableConfig().gui;
+        g.darkFollowSystem = false;
+        g.darkModeEnabled = true;
+        w->applySettings();
+        QCOMPARE(QGuiApplication::styleHints()->colorScheme(), Qt::ColorScheme::Dark);
+        g.darkModeEnabled = false;
+        w->applySettings();
+        QCOMPARE(QGuiApplication::styleHints()->colorScheme(), Qt::ColorScheme::Light);
     }
 
     void menuStatesFollowDocuments()
