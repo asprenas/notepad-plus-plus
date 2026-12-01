@@ -9,6 +9,9 @@
 // @file ScintillaEditBase.cpp - Qt widget that wraps ScintillaQt and provides events and scrolling
 
 #include "ScintillaEditBase.h"
+
+#include <algorithm>
+#include <utility>
 #include "ScintillaQt.h"
 #include "PlatQt.h"
 
@@ -550,6 +553,13 @@ void ScintillaEditBase::inputMethodEvent(QInputMethodEvent *event)
 
 	sqt->view.imeCaretBlockOverride = false;
 	preeditPos = -1; // reset not to interrupt Qt::ImCursorRectangle.
+	const QString lastPreedit = std::exchange(preeditText, QString());
+	QString commitStr = event->commitString();
+	// Notepad++ Qt port: the macOS Korean input method commits an arrow key pressed during
+	// composition as a control character only, without the composed syllable. Keep the syllable.
+	if (!commitStr.isEmpty() && !lastPreedit.isEmpty()
+	    && std::all_of(commitStr.cbegin(), commitStr.cend(), [](QChar c) { return c.unicode() < 0x20; }))
+		commitStr.prepend(lastPreedit);
 
 	const int rpLength = event->replacementLength();
 	if (rpLength != 0) {
@@ -562,11 +572,25 @@ void ScintillaEditBase::inputMethodEvent(QInputMethodEvent *event)
 		sqt->pdoc->DeleteChars(start, end - start);
 	}
 
-	if (!event->commitString().isEmpty()) {
-		const QString &commitStr = event->commitString();
+	if (!commitStr.isEmpty()) {
 		const int commitStrLen = commitStr.length();
 
 		for (int i = 0; i < commitStrLen;) {
+			// Notepad++ Qt port: the macOS Korean input method commits an arrow key pressed during
+			// composition as a control character (0x1C..0x1F, NSEvent legacy arrow codes).
+			// Move the caret instead of inserting it; drop any other control character.
+			const QChar ch = commitStr.at(i);
+			if (ch.unicode() < 0x20 && ch != QLatin1Char('\t')) {
+				switch (ch.unicode()) {
+					case 0x1C: sqt->WndProc(Message::CharLeft, 0, 0); break;
+					case 0x1D: sqt->WndProc(Message::CharRight, 0, 0); break;
+					case 0x1E: sqt->WndProc(Message::LineUp, 0, 0); break;
+					case 0x1F: sqt->WndProc(Message::LineDown, 0, 0); break;
+					default: break;
+				}
+				++i;
+				continue;
+			}
 			const int ucWidth = commitStr.at(i).isHighSurrogate() ? 2 : 1;
 			const QString oneCharUTF16 = commitStr.mid(i, ucWidth);
 			const QByteArray oneChar = sqt->BytesForDocument(oneCharUTF16);
@@ -589,6 +613,7 @@ void ScintillaEditBase::inputMethodEvent(QInputMethodEvent *event)
 
 		// Fix candidate window position at the start of preeditString.
 		preeditPos = sqt->CurrentPosition();
+		preeditText = preeditStr;
 
 		std::vector<int> imeIndicator = MapImeIndicators(event);
 
@@ -664,16 +689,40 @@ QVariant ScintillaEditBase::inputMethodQuery(Qt::InputMethodQuery query) const
 			return QFont(QString::fromUtf8(fontName, len), size, weight, italic);
 		}
 
+		// Notepad++ Qt port: the composition is in the document while it is edited (tentative
+		// input) but input methods expect the text around it without it. The macOS Korean input
+		// method needs this to convert the syllable to Hanja (Option+Return).
 		case Qt::ImCursorPosition:
+		case Qt::ImAnchorPosition:
 		{
-			const Scintilla::Position paraStart = sqt->pdoc->ParaUp(pos);
-			return static_cast<int>(sqt->pdoc->CountUTF16(paraStart, pos));
+			const Scintilla::Position at = (preeditPos >= 0) ? preeditPos
+				: (query == Qt::ImAnchorPosition ? static_cast<Scintilla::Position>(send(SCI_GETANCHOR)) : pos);
+			const Scintilla::Position paraStart = sqt->pdoc->ParaUp(at);
+			return static_cast<int>(sqt->pdoc->CountUTF16(paraStart, at));
+		}
+
+		case Qt::ImEnabled:
+			return true; // Notepad++ Qt port: an invalid value disables parts of the macOS input method
+
+		case Qt::ImAbsolutePosition:
+		{
+			// macOS uses it for the selected range of NSTextInputClient: without it the input
+			// method has no position to convert (Korean Hanja conversion does nothing)
+			const Scintilla::Position at = (preeditPos >= 0) ? preeditPos : pos;
+			return static_cast<int>(sqt->pdoc->CountUTF16(0, at));
 		}
 
 		case Qt::ImSurroundingText:
 		{
-			const Scintilla::Position paraStart = sqt->pdoc->ParaUp(pos);
-			const Scintilla::Position paraEnd = sqt->pdoc->ParaDown(pos);
+			const Scintilla::Position at = (preeditPos >= 0) ? preeditPos : pos;
+			const Scintilla::Position paraStart = sqt->pdoc->ParaUp(at);
+			const Scintilla::Position paraEnd = sqt->pdoc->ParaDown(at);
+			if (preeditPos >= 0) {
+				const Scintilla::Position preeditEnd = std::min(paraEnd,
+					preeditPos + static_cast<Scintilla::Position>(sqt->BytesForDocument(preeditText).length()));
+				const std::string buffer = sqt->RangeText(paraStart, preeditPos) + sqt->RangeText(preeditEnd, paraEnd);
+				return sqt->StringFromDocument(buffer.c_str());
+			}
 			const std::string buffer = sqt->RangeText(paraStart, paraEnd);
 			return sqt->StringFromDocument(buffer.c_str());
 		}
@@ -689,7 +738,8 @@ QVariant ScintillaEditBase::inputMethodQuery(Qt::InputMethodQuery query) const
 		}
 
 		default:
-			return QVariant();
+			// Notepad++ Qt port: ImHints and other defaults of QWidget
+			return QAbstractScrollArea::inputMethodQuery(query);
 	}
 }
 
