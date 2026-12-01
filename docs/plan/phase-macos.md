@@ -9,7 +9,7 @@
 
 ## 1. 목표
 
-Windows·Linux와 같은 코드베이스로 macOS 빌드·실행·배포를 지원한다. 코어(`npp-core`)와 UI는 이미 Qt/표준 C++ 기반이고 macOS 분기 다수가 구현돼 있으므로, 남은 작업은 **M2 실기기 검증**과 빠진 플랫폼 통합(`QFileOpenEvent`, Info.plist, 번들/서명)이다.
+Windows·Linux와 같은 코드베이스로 macOS 빌드·실행·배포를 지원한다. 코어(`npp-core`)와 UI는 이미 Qt/표준 C++ 기반이고 macOS 분기 다수가 구현돼 있으므로, 남은 작업은 **M2 실기기 검증**과 빠진 플랫폼 통합(`QFileOpenEvent`, Info.plist 파일 연결 항목, `local-ci.sh` macOS 네이티브 빌드, dmg/서명)이다.
 
 ## 2. 이미 구현된 것 (검증 대상)
 
@@ -19,14 +19,15 @@ Windows·Linux와 같은 코드베이스로 macOS 빌드·실행·배포를 지�
 | 설정 경로 `~/Library/Application Support/Notepad++Qt` | `app/core/config/AppPaths.cpp:34` | M1-03 |
 | 코드페이지 변환 (iconv) | `app/core/platform/posix/CodepagePosix.cpp` | M1-02 |
 | 정규식 UTF-8 로케일 초기화 | `npp::core::initRegexLocale()` | M1-02 |
-| 번들 데이터 경로 (`Contents/Resources/data`) | `app/ui/CMakeLists.txt`, `MainWindow::loadSettings` | M4-01 |
+| `.app` 번들 (`MACOSX_BUNDLE`, 번들 ID `io.github.asprenas.notepadpp-qt`, 이름, 버전) — CMake 기본 Info.plist 자동 생성 | `app/ui/CMakeLists.txt:139-142` | M4-01 |
+| 번들 데이터 경로 (`Contents/Resources/data`) | `app/ui/CMakeLists.txt:161`, `app/ui/MainWindow.cpp:298` | M4-01 |
 | About/Preferences/Quit 메뉴 역할 | `app/ui/menu/ActionRegistry.cpp:223-229` | M2-01 |
 | 시스템 외관(다크 모드) 추종 | `app/ui/Theme.cpp:62,192` (`colorSchemeChanged`) | M3-04 |
-| 크래시 핸들러 (시그널) | `app/ui/CrashHandler.cpp:25,133` | M3-05 |
+| 크래시 핸들러 (시그널) | `app/ui/CrashHandler.cpp:25,137` | M3-05 |
 | 셸 연동 (Finder 표시 등) | `app/ui/PlatformShell.h` | M3-06 |
-| 관리자 권한 저장 | `app/ui/ElevatedSave.cpp:153` | M3-07 |
-| `.dylib` 플러그인 탐색·로드 | `app/ui/plugins/PluginHost.cpp:54,266,287` | M5-01 |
-| `ci/local-ci.sh` Darwin 호스트 감지 | `ci/local-ci.sh:33` | M1-02 |
+| 관리자 권한 저장 | `app/ui/ElevatedSave.cpp:153` (`osascript`) | M3-07 |
+| `.dylib` 플러그인 탐색·로드 (`Contents/PlugIns`, `<설정 디렉터리>/plugins`) | `app/ui/plugins/PluginHost.cpp:54,264-268,288` | M5-01 |
+| `ci/local-ci.sh` Darwin 호스트 감지 (감지만 됨. 기본 동작은 Docker Linux 빌드, macOS 네이티브 빌드 단계 없음) | `ci/local-ci.sh:33,57-60` | M1-02 |
 
 ## 3. 작업 목록
 
@@ -46,7 +47,7 @@ Homebrew Qt는 arm64 전용이라 Universal 빌드에 쓸 수 없다. arm64 단�
 |---|---|---|
 | M1-01 | `macos-release` 프리셋으로 Universal 2 빌드. `CMAKE_OSX_DEPLOYMENT_TARGET` 추가 (기본 12.0, Qt 6.12 최소 지원 버전에 맞춤) | `lipo -info notepadpp-qt`가 `x86_64 arm64` |
 | M1-01b | 빠른 반복용 `macos-arm64-debug` 프리셋 추가 (`arm64` 단독, Debug) | 일상 개발은 이 프리셋 사용 |
-| M1-02 | `bash ci/local-ci.sh`의 macOS 경로 완성: 빌드 → 코어 단위 테스트 → 스모크 스크린샷. iconv 인코딩 테스트(CP949, Shift_JIS, CP1252) 통과. 실패 시 `CodepagePosix.cpp` 후보 이름 보강 | M2에서 통과 |
+| M1-02 | `bash ci/local-ci.sh`에 macOS 네이티브 타깃 추가(`--macos`, Darwin 호스트 기본값, `NPP_QT_MAC_DIR` 환경 변수): 빌드 → 코어 단위 테스트 → 스모크 스크린샷. iconv 인코딩 테스트(CP949, Shift_JIS, CP1252) 통과. 실패 시 `CodepagePosix.cpp` 후보 이름 보강 | M2에서 통과 |
 | M1-03 | 설정 경로 생성·읽기·쓰기 확인. 테스트 실행은 항상 `-settingsDir=<기존 디렉터리>` 사용 | 실제 사용자 설정 미변경 |
 
 ### M2. 기본 편집 동작 (MVP)
@@ -74,7 +75,7 @@ Homebrew Qt는 arm64 전용이라 Universal 빌드에 쓸 수 없다. arm64 단�
 
 | ID | 작업 | 완료 조건 |
 |---|---|---|
-| M4-01 | `.app` 번들 + `Info.plist` 작성: 번들 ID, 버전, `CFBundleDocumentTypes`(파일 연결), `NSHighResolutionCapable`, 최소 OS | `plutil -lint` 통과 |
+| M4-01 | 번들은 이미 생성됨. 커스텀 `Info.plist.in` 템플릿(`MACOSX_BUNDLE_INFO_PLIST`)을 추가해 `CFBundleDocumentTypes`(파일 연결), `CFBundleVersion`, `NSHighResolutionCapable`, `LSMinimumSystemVersion`, 아이콘(`.icns`) 지정 | `plutil -lint` 통과 |
 | M4-02 | `macdeployqt`로 Qt 프레임워크 포함, `.dmg` 생성. `ci/release.sh`에 macOS 산출물 추가 | dmg 생성 |
 | M4-03 | ad-hoc 서명(`codesign -s - --deep`). Apple Silicon은 서명 없는 arm64 바이너리를 실행하지 않으므로 필수 | `codesign -v` 통과 |
 | M4-04 | 깨끗한 환경 설치 테스트: M2에 새 macOS 사용자 계정을 만들어 dmg 설치·실행·파일 연결 확인 | 수동 확인 |
