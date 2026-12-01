@@ -141,7 +141,36 @@ set_target_properties(notepadpp-qt PROPERTIES
     MACOSX_BUNDLE ON
     MACOSX_BUNDLE_GUI_IDENTIFIER "io.github.asprenas.notepadpp-qt"
     MACOSX_BUNDLE_BUNDLE_NAME "Notepad++ Qt"
-    MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}")
+    MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
+    MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
+    MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/resources/macos/Info.plist.in")
+
+# --- macOS: Finder / Dock icon (.icns built from the PNG icons with iconutil)
+if(APPLE)
+    find_program(NPP_ICONUTIL iconutil)
+    if(NPP_ICONUTIL)
+        set(NPP_ICONSET "${CMAKE_CURRENT_BINARY_DIR}/notepadpp-qt.iconset")
+        set(NPP_ICNS "${CMAKE_CURRENT_BINARY_DIR}/notepadpp-qt.icns")
+        set(NPP_ICONSET_COPIES
+            COMMAND ${CMAKE_COMMAND} -E make_directory "${NPP_ICONSET}")
+        foreach(pair "16x16:16" "16x16@2x:32" "32x32:32" "32x32@2x:64" "128x128:128")
+            string(REPLACE ":" ";" pair "${pair}")
+            list(GET pair 0 name)
+            list(GET pair 1 size)
+            list(APPEND NPP_ICONSET_COPIES COMMAND ${CMAKE_COMMAND} -E copy
+                "${CMAKE_CURRENT_SOURCE_DIR}/resources/icons/notepadpp-qt-${size}.png" "${NPP_ICONSET}/icon_${name}.png")
+        endforeach()
+        add_custom_command(OUTPUT "${NPP_ICNS}"
+            ${NPP_ICONSET_COPIES}
+            COMMAND ${NPP_ICONUTIL} -c icns -o "${NPP_ICNS}" "${NPP_ICONSET}"
+            DEPENDS ${NPP_ICON_FILES}
+            COMMENT "iconutil: notepadpp-qt.icns"
+            VERBATIM)
+        target_sources(notepadpp-qt PRIVATE "${NPP_ICNS}")
+        set_source_files_properties("${NPP_ICNS}" PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+        set_target_properties(notepadpp-qt PROPERTIES MACOSX_BUNDLE_ICON_FILE notepadpp-qt.icns)
+    endif()
+endif()
 
 # --- Windows: copy Qt runtime next to the executable (IDE run/debug without PATH setup)
 option(NPP_DEPLOY_QT_RUNTIME "Run windeployqt after building (Windows)" OFF)
