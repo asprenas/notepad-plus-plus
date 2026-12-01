@@ -60,6 +60,8 @@ void MainWindow::restoreFromTray()
 void MainWindow::changeEvent(QEvent* e)
 {
     QMainWindow::changeEvent(e);
+    if (e->type() == QEvent::ActivationChange && isActiveWindow())
+        m_actions->updateStates(); // see onCurrentBufferChanged()
     if (e->type() != QEvent::WindowStateChange || !(windowState() & Qt::WindowMinimized))
         return;
     const int mode = m_config.gui.minimizeToTray;

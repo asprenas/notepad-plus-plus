@@ -409,6 +409,7 @@ private:
     bool                         m_taskListKeepOpen = false;
     QDialog*                     m_windowsDialog = nullptr;
     std::vector<QAction*>        m_windowMenuActions;
+    QAction*                     m_minimizeAction = nullptr; // macOS Window > Minimize (Cmd+M)
     QHash<QString, QPointer<QDialog>> m_hashDialogs;
     QTimer*                      m_monitorTimer = nullptr;
     bool                         m_quietSecurityWarnings = false;
