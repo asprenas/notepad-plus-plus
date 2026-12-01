@@ -167,7 +167,7 @@ double parseDouble(const std::u16string& input)
         throw std::invalid_argument("invalid stod argument");
 #if defined(__APPLE__)
     // Apple libc++ has floating-point from_chars only from macOS 26; strtod_l with the C locale
-    // gives the same locale-independent parse on the 12.0 deployment target.
+    // gives the same locale-independent parse on the 14.4 deployment target.
     static const locale_t cLocale = newlocale(LC_ALL_MASK, "C", nullptr);
     const char* begin = s.c_str() + i;
     char* end = nullptr;
