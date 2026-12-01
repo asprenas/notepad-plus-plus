@@ -1,7 +1,7 @@
 # macOS 지원 세부 계획
 
 - 상위 문서: [개발 계획서](qt-cross-platform-port-plan.md) 6.4절
-- 상태: **착수 준비** — Phase 0~7(Windows·Linux)은 완료. macOS는 이 문서의 단계(M0~M5)로 진행한다.
+- 상태: **진행 중** — 코드·빌드·패키징 작업 완료(2026-12-01, 3.1절). 남은 것은 M2 실기기 수동 확인 항목.
 - 테스트 장비: **M2 MacBook (Apple Silicon, arm64)** — 빌드·테스트·수동 확인·패키징을 모두 이 장비에서 수행한다.
 - x86_64(Intel Mac): 실기기 없음. Universal 2 바이너리를 Rosetta 2로 실행해 기본 동작만 확인한다.
 
@@ -31,6 +31,28 @@ Windows·Linux와 같은 코드베이스로 macOS 빌드·실행·배포를 지�
 
 ## 3. 작업 목록
 
+### 3.1 진행 현황 (2026-12-01, M2 MacBook · macOS 27 · Qt 6.12.1)
+
+| ID | 상태 | 결과 |
+|---|---|---|
+| M0-01~03 | 완료 | 도구·Universal Qt kit 설치, 빌드 절차는 `docs/build/build.md` macOS 절 |
+| M1-01, M1-01b | 완료 | `macos-release`(Universal, 최소 14.4)·`macos-arm64-debug` 프리셋. Apple libc++ 부동소수 `from_chars`(macOS 26부터) 대신 `strtod` 계열 사용 |
+| M1-02 | 완료 | `ci/local-ci.sh --macos`(macOS 호스트 기본값): Universal 빌드, `lipo` 확인, ctest 19개, 스모크 스크린샷 통과 |
+| M1-03 | 완료 | 테스트는 임시 사용자 디렉터리 사용 (`NPP_QT_USER_DIR`, `-settingsDir`) |
+| M2-01 | 코드 완료 · 수동 확인 필요 | About/Preferences/Quit 메뉴 역할 + Cmd+, / Cmd+Q |
+| M2-02 | 완료 | `app/ui/menu/PlatformShortcuts.h` 대체표 (아래 4절). 문서 전환은 Control+Tab |
+| M2-03 | UI 테스트 통과 · 수동 확인 필요 | |
+| M2-04 | 수동 확인 필요 | Qt 기본값(마지막 창 닫으면 종료), Cmd+W = 탭 닫기 |
+| M3-01 | 완료 · 수동 확인 필요 | `FileOpenHandler` (`QFileOpenEvent`, 창 생성 전 이벤트는 대기열), UI 테스트 추가 |
+| M3-02~07 | 수동 확인 필요 | |
+| M4-01 | 완료 | `app/ui/resources/macos/Info.plist.in`, `iconutil`로 만든 `.icns` |
+| M4-02 | 완료 | `ci/package-macos.sh` → `dist/notepadpp-qt-<version>-macos-universal.dmg`. `ci/release.sh --macos-dmg FILE`로 릴리스에 추가 |
+| M4-03 | 완료 | ad-hoc 서명, `codesign --verify --deep --strict` 통과 |
+| M4-04 | 자동 시험 완료 · 새 계정 수동 확인 필요 | `ci/test-package-macos.sh`: dmg 마운트·복사, 서명·Universal·Info.plist·번들 외부 참조 검사, 스모크 |
+| M4-05 | 스모크 완료 | Rosetta(`arch -x86_64`)로 파일 열기·스크린샷 통과. 저장·플러그인은 수동 확인 |
+| M5-01 | 부분 완료 | 플러그인을 `.dylib`로 빌드, `ui.plugins` 테스트 통과(사용자 플러그인 폴더). `Contents/PlugIns` 로드는 수동 확인 |
+| M5-02 | 수동 확인 필요 | |
+
 ### M0. M2 개발 환경
 
 | ID | 작업 | 완료 조건 |
@@ -45,7 +67,7 @@ Homebrew Qt는 arm64 전용이라 Universal 빌드에 쓸 수 없다. arm64 단�
 
 | ID | 작업 | 완료 조건 |
 |---|---|---|
-| M1-01 | `macos-release` 프리셋으로 Universal 2 빌드. `CMAKE_OSX_DEPLOYMENT_TARGET` 추가 (기본 12.0, Qt 6.12 최소 지원 버전에 맞춤) | `lipo -info notepadpp-qt`가 `x86_64 arm64` |
+| M1-01 | `macos-release` 프리셋으로 Universal 2 빌드. `CMAKE_OSX_DEPLOYMENT_TARGET` 추가 (14.4: Qt 6.12.1 macOS kit의 `minos`에 맞춤) | `lipo -info notepadpp-qt`가 `x86_64 arm64` |
 | M1-01b | 빠른 반복용 `macos-arm64-debug` 프리셋 추가 (`arm64` 단독, Debug) | 일상 개발은 이 프리셋 사용 |
 | M1-02 | `bash ci/local-ci.sh`에 macOS 네이티브 타깃 추가(`--macos`, Darwin 호스트 기본값, `NPP_QT_MAC_DIR` 환경 변수): 빌드 → 코어 단위 테스트 → 스모크 스크린샷. iconv 인코딩 테스트(CP949, Shift_JIS, CP1252) 통과. 실패 시 `CodepagePosix.cpp` 후보 이름 보강 | M2에서 통과 |
 | M1-03 | 설정 경로 생성·읽기·쓰기 확인. 테스트 실행은 항상 `-settingsDir=<기존 디렉터리>` 사용 | 실제 사용자 설정 미변경 |
@@ -92,7 +114,7 @@ ad-hoc 서명 dmg를 다른 Mac에 내려받으면 quarantine 때문에 Gatekeep
 
 ## 4. macOS 설계 메모
 
-- **단축키**: Qt가 `Ctrl`을 `Cmd`로 매핑. 표시도 ⌘ 기호로 바뀌므로 문서·단축키 대화상자 표기 확인.
+- **단축키**: Qt가 `Ctrl`을 `Cmd`로 매핑. 표시도 ⌘ 기호로 바뀌므로 문서·단축키 대화상자 표기 확인. 시스템 예약과 겹치는 기본값은 `menu/PlatformShortcuts.h`에서 바꾼다: Replace Cmd+Shift+H, Mark Cmd+Shift+M, 블록 주석 Cmd+Option+/ (Cmd+/는 Scintilla `SCI_WORDPARTLEFT`), 스트림 주석 Cmd+Option+Shift+/, 자동 완성 Option+Esc, 경로 완성 Option+Shift+Esc, 문서 전환 Control+Tab, 종료 Cmd+Q, 환경설정 Cmd+,.
 - **파일 열기**: Finder/Dock에서 여는 파일은 명령줄 인자가 아니라 `QFileOpenEvent`로 온다. `QApplication` 이벤트 필터에서 처리.
 - **플러그인 경로**: `.dylib`, `<번들>/Contents/PlugIns/`, `~/Library/Application Support/Notepad++Qt/plugins/`.
 - **외부 배포(향후)**: Apple Developer 계정 서명 + 공증. 공증은 hardened runtime이 필수이며, 이때 서드파티 플러그인 로드를 위해 `com.apple.security.cs.disable-library-validation` entitlement가 필요하다.

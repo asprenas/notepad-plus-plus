@@ -7,6 +7,7 @@
 #   --mingw            Windows MinGW build only
 #   --msvc             Windows MSVC build only
 #   --linux            Linux build in Docker on every host        [default on all hosts]
+#   --macos            macOS native Universal build (macos-release) [default on macOS hosts]
 #   --backend B        ADS | QT | all (docking backend)            [default: QT]
 #   --no-smoke         skip the --screenshot smoke run
 #   -h, --help
@@ -16,6 +17,9 @@
 #   NPP_QT_MSVC_DIR   MSVC Qt kit prefix  (default C:/Programs/Qt/6.12.0/msvc2022_64)
 #   NPP_QT_TOOLS      Qt Tools dir        (default C:/Programs/Qt/Tools; mingw1310_64 + Ninja)
 #   Visual Studio (C++ workload) is located with vswhere.
+#
+# Environment (macOS):
+#   NPP_QT_MAC_DIR    Universal Qt kit prefix (default: newest ~/Qt/6.12.*/macos)
 #
 # Output: build/ci/<target>-<backend>/  logs: build/ci/logs/  screenshots: build/ci/artifacts/
 set -uo pipefail
@@ -34,13 +38,14 @@ case "$(uname -s)" in
     *)                    HOST=unknown ;;
 esac
 
-DO_MINGW=0; DO_MSVC=0; DO_LINUX=0; EXPLICIT=0; BACKENDS=(QT); SMOKE=1
+DO_MINGW=0; DO_MSVC=0; DO_LINUX=0; DO_MACOS=0; EXPLICIT=0; BACKENDS=(QT); SMOKE=1
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --windows) DO_MINGW=1; DO_MSVC=1; EXPLICIT=1 ;;
         --mingw)   DO_MINGW=1; EXPLICIT=1 ;;
         --msvc)    DO_MSVC=1; EXPLICIT=1 ;;
         --linux)   DO_LINUX=1; EXPLICIT=1 ;;
+        --macos)   DO_MACOS=1; EXPLICIT=1 ;;
         --backend)
             shift
             case "${1:-}" in
@@ -49,7 +54,7 @@ while [[ $# -gt 0 ]]; do
                 *) echo "--backend must be ADS, QT or all"; exit 2 ;;
             esac ;;
         --no-smoke) SMOKE=0 ;;
-        -h|--help) sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "unknown option: $1"; exit 2 ;;
     esac
     shift
@@ -57,6 +62,7 @@ done
 if [[ $EXPLICIT -eq 0 ]]; then
     DO_LINUX=1
     [[ $HOST == windows ]] && { DO_MINGW=1; DO_MSVC=1; }
+    [[ $HOST == macos ]] && DO_MACOS=1
 fi
 
 mkdir -p "$LOG_DIR" "$ART_DIR"
@@ -193,6 +199,31 @@ run_linux_docker() { # backend
     record "$name" PASS
 }
 
+run_macos() { # backend
+    local b="$1" name="macos-$b"
+    local qt="${NPP_QT_MAC_DIR:-}"
+    if [[ -z "$qt" ]]; then
+        qt="$(ls -d "$HOME"/Qt/6.12.*/macos 2>/dev/null | sort -V | tail -1)"
+    fi
+    local bdir="$CI_DIR/$name" log="$LOG_DIR/$name.log"
+    : >"$log"
+    echo "== $name"
+    if [[ -z "$qt" || ! -d "$qt" ]]; then echo "  Qt kit not found: ${qt:-~/Qt/6.12.*/macos} (set NPP_QT_MAC_DIR)"; record "$name" "FAIL (no Qt)"; return; fi
+
+    step configure "$log" cmake --preset macos-release -S "$ROOT" -B "$bdir" \
+            -DCMAKE_PREFIX_PATH="$qt" -DNPP_DOCKING_BACKEND="$b" || { record "$name" "FAIL (configure)"; return; }
+    step build "$log" cmake --build "$bdir" -j || { record "$name" "FAIL (build)"; return; }
+    local exe="$bdir/bin/notepadpp-qt.app/Contents/MacOS/notepadpp-qt"
+    step universal "$log" bash -c "lipo -info '$exe' | grep -q 'x86_64 arm64'" || { record "$name" "FAIL (not universal)"; return; }
+    step test "$log" ctest --test-dir "$bdir" --output-on-failure || { record "$name" "FAIL (test)"; return; }
+    if [[ $SMOKE -eq 1 ]]; then
+        step smoke "$log" env QT_QPA_PLATFORM=offscreen \
+            timeout 60 "$exe" --screenshot "$ART_DIR/$name.png" "$ROOT/app/ui/MainWindow.cpp" \
+            || { record "$name" "FAIL (smoke)"; return; }
+    fi
+    record "$name" PASS
+}
+
 # ---------------------------------------------------------------------------
 for b in "${BACKENDS[@]}"; do
     if [[ $DO_MINGW -eq 1 || $DO_MSVC -eq 1 ]]; then
@@ -201,6 +232,13 @@ for b in "${BACKENDS[@]}"; do
         else
             [[ $DO_MINGW -eq 1 ]] && run_windows "$b"
             [[ $DO_MSVC -eq 1 ]] && run_windows_msvc "$b"
+        fi
+    fi
+    if [[ $DO_MACOS -eq 1 ]]; then
+        if [[ $HOST != macos ]]; then
+            record "macos-$b" "SKIP (not a macOS host)"
+        else
+            run_macos "$b"
         fi
     fi
     if [[ $DO_LINUX -eq 1 ]]; then

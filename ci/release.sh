@@ -7,25 +7,28 @@
 #   3. packages: Windows portable zip / symbols (ci/package-windows.ps1),
 #      Linux AppImage and tar.gz (ci/package-linux.sh)
 #   4. package tests (ci/test-package-windows.ps1, ci/test-package-linux.sh)
+#      macOS dmg (built and tested on a Mac: ci/package-macos.sh, ci/test-package-macos.sh) is
+#      added with --macos-dmg FILE
 #   5. dist/SHA256SUMS.txt, release notes from docs/CHANGELOG.md
 #   6. with --publish: git tag v<version>, push branch + tag, gh release create (pre-release
 #      for 0.x) with the files of dist/
 #
-# Usage: ci/release.sh [--publish] [--skip-ci] [--skip-tests] [--allow-dirty]
+# Usage: ci/release.sh [--publish] [--skip-ci] [--skip-tests] [--allow-dirty] [--macos-dmg FILE]
 #   --skip-ci / --skip-tests / --allow-dirty are for trying the script; a published release
 #   must not use them.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
-PUBLISH=0; SKIP_CI=0; SKIP_TESTS=0; ALLOW_DIRTY=0
+PUBLISH=0; SKIP_CI=0; SKIP_TESTS=0; ALLOW_DIRTY=0; MACOS_DMG=""
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --publish)     PUBLISH=1 ;;
         --skip-ci)     SKIP_CI=1 ;;
         --skip-tests)  SKIP_TESTS=1 ;;
         --allow-dirty) ALLOW_DIRTY=1 ;;
-        -h|--help) sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        --macos-dmg)   MACOS_DMG="$2"; shift ;;
+        -h|--help) sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "unknown option: $1"; exit 2 ;;
     esac
     shift
@@ -64,6 +67,11 @@ rm -rf "$DIST"; mkdir -p "$DIST"
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "$ROOT/ci/package-windows.ps1")" \
     -Dist "$(cygpath -w "$DIST")" || die "Windows packages failed"
 bash ci/package-linux.sh --dist "$DIST" || die "Linux package failed"
+if [[ -n "$MACOS_DMG" ]]; then
+    [[ "$(basename "$MACOS_DMG")" == "notepadpp-qt-$VERSION-macos-universal.dmg" ]] \
+        || die "--macos-dmg: expected notepadpp-qt-$VERSION-macos-universal.dmg"
+    cp "$MACOS_DMG" "$DIST/" || die "macOS dmg not found: $MACOS_DMG"
+fi
 
 # --- 4. package tests --------------------------------------------------------------------------
 if [[ $SKIP_TESTS -eq 0 ]]; then

@@ -43,7 +43,7 @@
 clang --version                 # Apple clang
 cmake --version                 # 3.24 이상
 ninja --version
-export QTDIR="$HOME/Qt/6.12.0/macos"          # 설치 경로에 맞게 수정
+export QTDIR="$HOME/Qt/6.12.1/macos"          # 설치 경로에 맞게 수정
 "$QTDIR/bin/qmake" -query QT_VERSION           # 6.12.x
 lipo -info "$QTDIR/lib/QtCore.framework/QtCore" # x86_64 arm64
 ls "$QTDIR/lib" | grep Core5Compat             # QtCore5Compat.framework
