@@ -1,5 +1,6 @@
 #include "CrashHandler.h"
 #include "ElevatedSave.h"
+#include "FileOpenHandler.h"
 #include "MainWindow.h"
 #include "StartupLog.h"
 
@@ -72,6 +73,10 @@ int main(int argc, char* argv[])
         QApplication::setWindowIcon(icon);
     }
 
+    // macOS Finder / Dock / `open -a` files: QFileOpenEvent, queued until the window exists
+    npp::ui::FileOpenHandler fileOpen;
+    app.installEventFilter(&fileOpen);
+
     // Upstream style options (-n, -l, -multiInst, ...) plus --screenshot for smoke tests
     QStringList args = QCoreApplication::arguments();
     QString screenshot;
@@ -111,6 +116,7 @@ int main(int argc, char* argv[])
             QDir(QString::fromStdString(window.paths().sessionDir())).filePath(QStringLiteral("npp-running.marker")));
     window.show();
     npp::ui::startupLog("shown");
+    fileOpen.setWindow(&window);
     QTimer::singleShot(0, &window, [] { npp::ui::startupLog("first event loop pass (painted)"); });
     if (marker && marker->previousRunCrashed())
         QTimer::singleShot(0, &window, [&window, crashDir] { window.showCrashRecoveryNotice(crashDir); });

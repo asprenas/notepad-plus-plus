@@ -1,5 +1,6 @@
 // UI smoke tests of the phase 2 MVP (offscreen): open/edit/save/close/reopen, split view,
 // encoding, language, session round trip, menu coverage.
+#include "FileOpenHandler.h"
 #include "MainWindow.h"
 #include "editor/EditorPane.h"
 #include "menu/ActionRegistry.h"
@@ -18,6 +19,7 @@
 #include <QProcess>
 #include <QDir>
 #include <QFile>
+#include <QFileOpenEvent>
 #include <QFileInfo>
 #include <QTemporaryDir>
 #include <QTest>
@@ -109,6 +111,30 @@ private slots:
         QVERIFY(p->tabBar()->isVisible());
         QVERIFY(p->tabBar()->height() > 0);
         QVERIFY(p->editor()->geometry().top() >= p->tabBar()->geometry().bottom());
+    }
+
+    // macOS Finder / Dock: QFileOpenEvent before the window exists is queued, later ones open at once
+    void fileOpenEventsOpenFiles()
+    {
+        const QString a = work("finder-a.txt"), b = work("finder-b.txt");
+        writeAll(a, "a");
+        writeAll(b, "b");
+        FileOpenHandler handler;
+        qApp->installEventFilter(&handler);
+        QFileOpenEvent early(a);
+        QCoreApplication::sendEvent(qApp, &early);
+        QCOMPARE(handler.pending(), QStringList{a});
+        CommandLine c;
+        c.noSession = true;
+        auto w = makeWindow(c);
+        handler.setWindow(w.get());
+        QVERIFY(handler.pending().isEmpty());
+        QVERIFY(w->files().findByPath(a.toStdString()));
+        QFileOpenEvent late(QUrl::fromLocalFile(b));
+        QCoreApplication::sendEvent(qApp, &late);
+        QVERIFY(w->files().findByPath(b.toStdString()));
+        QCOMPARE(text(w->currentPane()->editor()), std::string("b"));
+        qApp->removeEventFilter(&handler);
     }
 
     void openEditSaveCloseReopen()

@@ -38,6 +38,8 @@ qt_add_library(npp_ui STATIC
     ElevatedSave.cpp
     CrashHandler.h
     CrashHandler.cpp
+    FileOpenHandler.h
+    FileOpenHandler.cpp
     StartupLog.h
     DialogTranslator.h
     DialogTranslator.cpp
