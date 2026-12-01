@@ -15,11 +15,14 @@
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QImage>
+#include <QImageReader>
 #include <QPalette>
 #include <QStyleHints>
 #include <QToolBar>
 
+#include <algorithm>
 #include <cstdlib>
+#include <vector>
 
 namespace npp::ui {
 
@@ -128,18 +131,43 @@ void MainWindow::buildToolbar()
         break;
     }
 
-    auto load = [&](const QString& file) -> QPixmap {
-        QImage img(file);
-        if (img.isNull())
-            return {};
+    // .ico files hold several sizes (16..96 px): one pixmap per device pixel ratio, from the
+    // smallest frame that covers it, so HiDPI screens do not get an upscaled 16 px frame
+    auto load = [&](const QString& file) -> QList<QPixmap> {
         if (file.endsWith(QLatin1String(".bmp"), Qt::CaseInsensitive)) { // ImageList_AddMasked
+            QImage img(file);
+            if (img.isNull())
+                return {};
             QPixmap pm = QPixmap::fromImage(img);
             pm.setMask(QBitmap::fromImage(img.createMaskFromColor(img.pixel(0, 0))));
-            return pm;
+            return {pm};
         }
-        if (set != 4 && newColour)
-            img = colorize(img, g.toolbarFluentMono, secondary, *newColour);
-        return QPixmap::fromImage(img.scaled(size, size, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+        std::vector<QImage> frames;
+        QImageReader reader(file);
+        do {
+            QImage frame = reader.read();
+            if (!frame.isNull())
+                frames.push_back(std::move(frame));
+        } while (reader.jumpToNextImage());
+        if (frames.empty())
+            return {};
+        std::sort(frames.begin(), frames.end(), [](const QImage& a, const QImage& b) { return a.width() < b.width(); });
+        QList<QPixmap> out;
+        for (const int ratio : {1, 2, 3}) {
+            const int px = size * ratio;
+            auto it = std::find_if(frames.begin(), frames.end(), [px](const QImage& f) { return f.width() >= px; });
+            QImage img = it != frames.end() ? *it : frames.back();
+            if (set != 4 && newColour)
+                img = colorize(img, g.toolbarFluentMono, secondary, *newColour);
+            QPixmap pm = QPixmap::fromImage(img.scaled(px, px, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+            pm.setDevicePixelRatio(ratio);
+            out.append(pm);
+        }
+        return out;
+    };
+    auto addPixmaps = [](QIcon& icon, const QList<QPixmap>& pixmaps, QIcon::Mode mode = QIcon::Normal) {
+        for (const QPixmap& pm : pixmaps)
+            icon.addPixmap(pm, mode);
     };
 
     const auto& defs = toolbarButtons();
@@ -155,16 +183,16 @@ void MainWindow::buildToolbar()
         if (!customDir.empty()) {
             const QString base = QString::fromStdString(pathAppend(customDir, d.custom));
             if (QFileInfo::exists(base + QStringLiteral(".ico"))) {
-                icon.addPixmap(load(base + QStringLiteral(".ico")));
+                addPixmaps(icon, load(base + QStringLiteral(".ico")));
                 if (QFileInfo::exists(base + QStringLiteral("_disabled.ico")))
-                    icon.addPixmap(load(base + QStringLiteral("_disabled.ico")), QIcon::Disabled);
+                    addPixmaps(icon, load(base + QStringLiteral("_disabled.ico")), QIcon::Disabled);
             }
         }
         if (icon.isNull()) {
             const int col = set == 4 ? 8 : (dark ? 4 : 0) + (set >= 2 ? 2 : 0);
-            icon.addPixmap(load(iconsDir + QLatin1Char('/') + QString::fromLatin1(d.files[col])));
+            addPixmaps(icon, load(iconsDir + QLatin1Char('/') + QString::fromLatin1(d.files[col])));
             if (col != 8 && std::string_view(d.files[col]) != d.files[col + 1])
-                icon.addPixmap(load(iconsDir + QLatin1Char('/') + QString::fromLatin1(d.files[col + 1])), QIcon::Disabled);
+                addPixmaps(icon, load(iconsDir + QLatin1Char('/') + QString::fromLatin1(d.files[col + 1])), QIcon::Disabled);
         }
         QAction* a = m_actions->action(d.id);
         a->setIcon(icon);

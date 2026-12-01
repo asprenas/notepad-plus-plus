@@ -66,6 +66,19 @@ bool MainWindow::isDarkMode() const
 void MainWindow::applyTheme()
 {
     const GuiConfig& g = m_config.gui;
+    // Native widgets (macOS style, title bar, dialogs) follow the colour scheme of Qt, which is the
+    // system one unless set: a light Notepad++ on a dark system was drawn dark. Pin the scheme of
+    // the mode, or give it back to the system when following it.
+    static bool settingScheme = false; // colorSchemeChanged comes back here when following the system
+    if (!settingScheme) {
+        settingScheme = true;
+        QStyleHints* hints = QGuiApplication::styleHints();
+        if (g.darkFollowSystem)
+            hints->unsetColorScheme();
+        else
+            hints->setColorScheme(g.darkModeEnabled ? Qt::ColorScheme::Dark : Qt::ColorScheme::Light);
+        settingScheme = false;
+    }
     const bool dark = isDarkMode();
     if (!m_defaultStyleName.isEmpty() || !dark) {
         if (m_defaultStyleName.isEmpty())
