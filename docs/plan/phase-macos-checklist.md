@@ -4,69 +4,70 @@
 
 ## 준비
 
-- [ ] 빌드: `cmake --preset macos-arm64-debug -DCMAKE_PREFIX_PATH="$HOME/Qt/6.12.1/macos" && cmake --build build/macos-arm64-debug`
+- [x] 빌드: `cmake --preset macos-arm64-debug -DCMAKE_PREFIX_PATH="$HOME/Qt/6.12.1/macos" && cmake --build build/macos-arm64-debug`
 - [ ] 패키지: `bash ci/package-macos.sh` → `dist/notepadpp-qt-<version>-macos-universal.dmg`
-- [ ] 실제 설정을 건드리지 않도록 임시 설정 폴더로 실행:
+- [x] 실제 설정을 건드리지 않도록 임시 설정 폴더로 실행:
   ```sh
   mkdir -p /tmp/npp-check
   open -a "$PWD/build/macos-arm64-debug/bin/notepadpp-qt.app" --args -settingsDir=/tmp/npp-check
   ```
-- [ ] 시스템 설정 → 키보드 → 입력 소스에 "2벌식" 추가 (M3-02)
+- [x] 시스템 설정 → 키보드 → 입력 소스에 "2벌식" 추가 (M3-02)
 
 ## M2. 기본 편집 동작
 
 ### M2-01 메뉴바·앱 메뉴
-- [ ] 화면 상단 전역 메뉴바에 메뉴가 표시된다 (창 안 메뉴바 없음)
-- [ ] 앱 메뉴(Notepad++ Qt)에 About, Settings/Preferences…, Quit이 있다
-- [ ] 같은 항목이 원래 메뉴(?, Settings, File)에서 중복 표시되지 않는다
-- [ ] Cmd+, → 환경설정 대화상자가 열린다
-- [ ] Cmd+Q → 종료 (저장 안 한 문서가 있으면 저장 확인)
+- [x] 화면 상단 전역 메뉴바에 메뉴가 표시된다 (창 안 메뉴바 없음)
+- [x] 앱 메뉴(Notepad++ Qt)에 About, Settings/Preferences…, Quit이 있다
+- [x] 같은 항목이 원래 메뉴(?, Settings, File)에서 중복 표시되지 않는다
+- [x] Cmd+, → 환경설정 대화상자가 열린다
+- [x] Cmd+Q → 종료. 세션 스냅샷이 켜져 있으면(기본값) 저장 확인 없이 종료하고 다음 실행 때 복원, 꺼져 있으면 저장 확인
 
 ### M2-02 단축키 (macOS 대체표)
-- [ ] Cmd+Shift+H → 바꾸기 대화상자 (Cmd+H는 앱 숨기기)
-- [ ] Cmd+Shift+M → 표시(Mark) 탭 (Cmd+M은 최소화)
-- [ ] Cmd+Option+/ → 블록 주석 토글, Cmd+Option+Shift+/ → 스트림 주석
-- [ ] Option+Esc → 자동 완성 목록, Option+Shift+Esc → 경로 자동 완성
-- [ ] Control+Tab / Control+Shift+Tab → 다음/이전 문서
-- [ ] 메뉴와 단축키 매퍼에 ⌘ ⌥ ⇧ ⌃ 기호로 위 단축키가 표시된다
-- [ ] Cmd+F / Cmd+S / Cmd+Z / Cmd+C·V·X / Cmd+A 등 기본 단축키 동작
+- [x] Cmd+Shift+H → 바꾸기 대화상자 (Cmd+H는 앱 숨기기)
+- [x] Cmd+Shift+M → 표시(Mark) 탭 (Cmd+M은 최소화)
+- [x] Cmd+Option+/ → 블록 주석 토글, Cmd+Option+Shift+/ → 스트림 주석
+- [x] Option+Esc → 자동 완성 목록, Option+Shift+Esc → 경로 자동 완성
+- [x] Control+Tab / Control+Shift+Tab → 다음/이전 문서
+- [x] 메뉴와 단축키 매퍼에 ⌘ ⌥ ⇧ ⌃ 기호로 위 단축키가 표시된다
+- [x] Cmd+F / Cmd+S / Cmd+Z / Cmd+C·V·X / Cmd+A 등 기본 단축키 동작
 
 ### M2-03 파일 작업
-- [ ] Cmd+O로 파일 열기, 편집, Cmd+S 저장 → 디스크 내용 확인
-- [ ] 다른 이름으로 저장 (Cmd+Option+S)
-- [ ] 한글 파일명, 공백이 있는 경로 열기·저장
-- [ ] 여러 파일 연 상태로 종료 → 다시 실행 시 세션(탭, 커서 위치) 복원
+- [x] Cmd+O로 파일 열기, 편집, Cmd+S 저장 → 디스크 내용 확인
+- [x] 다른 이름으로 저장 (Cmd+Option+S)
+- [x] 한글 파일명, 공백이 있는 경로 열기·저장
+- [x] 여러 파일 연 상태로 종료 → 다시 실행 시 세션(탭, 커서 위치) 복원
 
 ### M2-04 앱 수명주기
-- [ ] Cmd+W → 현재 탭만 닫힘
-- [ ] 마지막 창을 닫으면 앱이 종료된다 (Dock에 남지 않음)
-- [ ] Dock 아이콘 클릭으로 최소화된 창 복원
+- [x] Cmd+W → 현재 탭만 닫힘 (시작 직후 포함)
+- [x] Cmd+M → 최소화 (Window > Minimize)
+- [x] 마지막 창을 닫으면 앱이 종료된다 (Dock에 남지 않음)
+- [x] Dock 아이콘 클릭으로 최소화된 창 복원
 
 ## M3. 플랫폼 통합
 
 ### M3-01 Finder·Dock에서 파일 열기
-- [ ] 앱 미실행 상태: Finder에서 텍스트 파일 우클릭 → 다음으로 열기 → Notepad++ Qt → 파일이 열린다
-- [ ] 앱 실행 중: 같은 방법으로 다른 파일 → 기존 창에 새 탭으로 열리고 창이 앞으로 온다
-- [ ] 파일 여러 개를 Dock 아이콘에 드롭 → 모두 열린다
-- [ ] 터미널 `open -a "Notepad++ Qt" a.txt b.txt` → 둘 다 열린다
-- [ ] 최소화 상태에서 파일 열기 → 창이 복원된다
+- [x] 앱 미실행 상태: Finder에서 텍스트 파일 우클릭 → 다음으로 열기 → Notepad++ Qt → 파일이 열린다
+- [x] 앱 실행 중: 같은 방법으로 다른 파일 → 기존 창에 새 탭으로 열리고 창이 앞으로 온다
+- [x] 파일 여러 개를 Dock 아이콘에 드롭 → 모두 열린다
+- [x] 터미널 `open -a "Notepad++ Qt" a.txt b.txt` → 둘 다 열린다
+- [x] 최소화 상태에서 파일 열기 → 창이 복원된다
 
 ### M3-02 한국어 2벌식 IME
-- [ ] "한글 입력" 조합 중 글자가 커서 위치에 밑줄로 표시된다
-- [ ] 한자 후보창(Option+Enter)이 커서 근처에 뜬다
-- [ ] 조합 중 Enter → 조합 확정 후 줄바꿈 (글자 누락·중복 없음)
-- [ ] 조합 중 방향키 → 조합 확정 후 커서 이동
-- [ ] 조합 중 Cmd+S → 조합 중인 글자까지 저장
-- [ ] 찾기 대화상자 입력란에서도 한글 입력 정상
+- [x] "한글 입력" 조합 중 글자가 커서 위치에 밑줄로 표시된다
+- [ ] 한자 후보창(Option+Enter)이 커서 근처에 뜬다 — **NG**: 편집기에서 후보창 없이 확정, 찾기 입력란은 정상 ([phase-macos.md](phase-macos.md) 3.1 알려진 문제)
+- [x] 조합 중 Enter → 조합 확정 후 줄바꿈 (글자 누락·중복 없음)
+- [x] 조합 중 방향키 → 조합 확정 후 커서 이동 (#12에서 수정)
+- [x] 조합 중 Cmd+S → 조합 중인 글자까지 저장
+- [x] 찾기 대화상자 입력란에서도 한글 입력 정상
 
 ### M3-03 HiDPI·도킹
-- [ ] Retina 화면에서 글꼴·아이콘·탭이 선명하다 (흐릿하지 않음)
-- [ ] 외부 모니터(비 Retina)로 창 이동 → 배율이 바뀌고 글자가 깨지지 않는다
-- [ ] 패널(함수 목록, 문서 맵 등) 도킹·분리(플로팅)·다시 도킹
-- [ ] 플로팅 패널을 다른 모니터로 이동
+- [x] Retina 화면에서 글꼴·아이콘·탭이 선명하다 (흐릿하지 않음). Fluent 아이콘 세트 기준, 기본(standard) 세트는 16px BMP라 흐림
+- [x] 외부 모니터(비 Retina)로 창 이동 → 배율이 바뀌고 글자가 깨지지 않는다
+- [x] 패널(함수 목록, 문서 맵 등) 도킹·분리(플로팅)·다시 도킹
+- [x] 플로팅 패널을 다른 모니터로 이동
 
 ### M3-04 다크 모드
-- [ ] 설정에서 "시스템 따르기" 선택 후 시스템 설정 → 외관을 라이트↔다크 전환 → 재시작 없이 즉시 반영
+- [x] 설정에서 "시스템 따르기" 선택 후 시스템 설정 → 외관을 라이트↔다크 전환 → 재시작 없이 즉시 반영
 - [ ] 다크 모드에서 메뉴, 대화상자, 상태 표시줄 대비가 충분하다
 
 ### M3-05 크래시 리포트
@@ -121,4 +122,4 @@
 
 | 날짜 | macOS 버전 | 앱 버전·커밋 | 확인자 | 비고 |
 |---|---|---|---|---|
-| | | | | |
+| 2026-12-01 | macOS 27 (M2 Max, DELL U3818DW 배율 HiDPI) | master `993f96724` 기준 | 사용자 + Claude | M2 전부 OK. M3-01·03 OK, M3-02 한자 변환 NG, M3-04 시스템 따르기 OK(대비 미확인). 수정 PR #9~#13. M3-04 대비·M3-05~07, M4, M5 남음 |
