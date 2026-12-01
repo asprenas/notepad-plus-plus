@@ -216,6 +216,10 @@ std::map<std::string, QMenu*> ActionRegistry::buildMenuBar(QMenuBar* bar, const 
             }
             break;
         case Node::Item: {
+            // Top-level items of the Win32 menu bar ("＋" New, "✕" Close at its right end) are not
+            // menus in the Qt UI. They share the command's QAction, so they must not rename it.
+            if (stack.empty())
+                break;
             QAction* a = action(n.id);
             QString text = QString::fromUtf8(n.text);
             if (lang && lang->isLoaded())
@@ -233,10 +237,8 @@ std::map<std::string, QMenu*> ActionRegistry::buildMenuBar(QMenuBar* bar, const 
                 a->setMenuRole(QAction::PreferencesRole);
             else
                 a->setMenuRole(QAction::NoRole);
-            if (!stack.empty()) {
-                stack.back()->addAction(a);
-                ++children.back();
-            }
+            stack.back()->addAction(a);
+            ++children.back();
             m_menuCommands.push_back(n.id);
             break;
         }

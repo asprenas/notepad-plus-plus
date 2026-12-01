@@ -158,6 +158,16 @@ private slots:
 #endif
     }
 
+    void topLevelMenuItemsKeepCommandText()
+    {
+        CommandLine c;
+        c.noSession = true;
+        auto w = makeWindow(c);
+        // "＋" / "✕" at the right end of the Win32 menu bar must not rename File > New / Close
+        QCOMPARE(w->actions()->action(IDM_FILE_NEW)->text(), QStringLiteral("&New"));
+        QCOMPARE(w->actions()->action(IDM_FILE_CLOSE)->text(), QStringLiteral("&Close"));
+    }
+
     void openEditSaveCloseReopen()
     {
         const QString path = work("a.txt");
