@@ -121,7 +121,8 @@ private slots:
     void initTestCase()
     {
         qputenv("NPP_QT_USER_DIR", m_user.path().toUtf8());
-        qputenv("NPP_DATA_DIR", (QCoreApplication::applicationDirPath() + QStringLiteral("/data")).toUtf8());
+        if (!qEnvironmentVariableIsSet("NPP_DATA_DIR")) // macOS: ctest points it into the app bundle
+            qputenv("NPP_DATA_DIR", (QCoreApplication::applicationDirPath() + QStringLiteral("/data")).toUtf8());
     }
     void init() { makeWindow(); }
     void cleanup() { m_w.reset(); }
@@ -563,7 +564,7 @@ private slots:
                 walk(a->menu());
         QVERIFY2(commands > 300, qPrintable(QString::number(commands)));
 
-        QFile f(QCoreApplication::applicationDirPath() + QStringLiteral("/data/localization/korean.xml"));
+        QFile f(qEnvironmentVariable("NPP_DATA_DIR") + QStringLiteral("/localization/korean.xml"));
         QVERIFY(f.open(QIODevice::ReadOnly));
         const QString xml = QString::fromUtf8(f.readAll());
         int subMenus = 0;
@@ -609,7 +610,7 @@ private slots:
     {
         // every installer theme previews in the editor (Style Configurator theme switch), no crash;
         // the editor default background is the theme's one; Cancel restores the original theme
-        const QDir themes(QCoreApplication::applicationDirPath() + QStringLiteral("/data/themes"));
+        const QDir themes(qEnvironmentVariable("NPP_DATA_DIR") + QStringLiteral("/themes"));
         const QStringList files = themes.entryList({QStringLiteral("*.xml")}, QDir::Files);
         QCOMPARE(files.size(), 22);
         QVERIFY(m_w->actions()->trigger(IDM_LANGSTYLE_CONFIG_DLG));

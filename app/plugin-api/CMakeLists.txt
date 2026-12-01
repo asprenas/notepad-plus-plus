@@ -33,6 +33,9 @@ function(npp_add_plugin name)
     else()
         set_target_properties(${name} PROPERTIES PREFIX "lib")
     endif()
+    if(APPLE)
+        set_target_properties(${name} PROPERTIES SUFFIX ".dylib") # CMake MODULE default is .so; PluginHost looks for .dylib
+    endif()
     # Only the npp_plugin_* entry points are exported
     set_target_properties(${name} PROPERTIES
         OUTPUT_NAME ${name}

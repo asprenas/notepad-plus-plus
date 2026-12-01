@@ -127,7 +127,8 @@ private slots:
         });
         closer->start(500);
         qputenv("NPP_QT_USER_DIR", m_user.path().toUtf8());
-        qputenv("NPP_DATA_DIR", (QCoreApplication::applicationDirPath() + QStringLiteral("/data")).toUtf8());
+        if (!qEnvironmentVariableIsSet("NPP_DATA_DIR")) // macOS: ctest points it into the app bundle
+            qputenv("NPP_DATA_DIR", (QCoreApplication::applicationDirPath() + QStringLiteral("/data")).toUtf8());
         const QString plugins = m_user.path() + QStringLiteral("/plugins/");
         for (const char* n : {"textcase", "docinfo", "mimeTools"})
             if (!copyDir(QStringLiteral(NPP_PLUGIN_DIR "/") + QLatin1String(n), plugins + QLatin1String(n)))
@@ -138,6 +139,8 @@ private slots:
         QDir().mkpath(plugins + QStringLiteral("broken"));
 #if defined(Q_OS_WIN)
         const QString brokenFile = plugins + QStringLiteral("broken/broken.dll");
+#elif defined(Q_OS_MACOS)
+        const QString brokenFile = plugins + QStringLiteral("broken/libbroken.dylib");
 #else
         const QString brokenFile = plugins + QStringLiteral("broken/libbroken.so");
 #endif
@@ -376,6 +379,8 @@ private slots:
         m_w.reset();
 #if defined(Q_OS_WIN)
         const char* module = "textcase.dll";
+#elif defined(Q_OS_MACOS)
+        const char* module = "libtextcase.dylib";
 #else
         const char* module = "libtextcase.so";
 #endif

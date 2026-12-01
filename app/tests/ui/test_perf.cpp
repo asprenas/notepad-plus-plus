@@ -44,7 +44,8 @@ private slots:
     void initTestCase()
     {
         qputenv("NPP_QT_USER_DIR", m_user.path().toUtf8());
-        qputenv("NPP_DATA_DIR", (QCoreApplication::applicationDirPath() + QStringLiteral("/data")).toUtf8());
+        if (!qEnvironmentVariableIsSet("NPP_DATA_DIR")) // macOS: ctest points it into the app bundle
+            qputenv("NPP_DATA_DIR", (QCoreApplication::applicationDirPath() + QStringLiteral("/data")).toUtf8());
         initRegexLocale();
     }
     void init()

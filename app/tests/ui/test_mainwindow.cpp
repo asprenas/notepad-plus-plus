@@ -67,7 +67,8 @@ private slots:
     {
         QVERIFY(m_user.isValid() && m_work.isValid());
         qputenv("NPP_QT_USER_DIR", m_user.path().toUtf8());
-        qputenv("NPP_DATA_DIR", (QCoreApplication::applicationDirPath() + QStringLiteral("/data")).toUtf8());
+        if (!qEnvironmentVariableIsSet("NPP_DATA_DIR")) // macOS: ctest points it into the app bundle
+            qputenv("NPP_DATA_DIR", (QCoreApplication::applicationDirPath() + QStringLiteral("/data")).toUtf8());
         initRegexLocale();
     }
 
@@ -325,7 +326,11 @@ private slots:
     // Second start forwards its files to the running instance and exits at once
     void singleInstanceForwarding()
     {
+#if defined(Q_OS_MACOS)
+        const QString exe = QCoreApplication::applicationDirPath() + QStringLiteral("/notepadpp-qt.app/Contents/MacOS/notepadpp-qt");
+#else
         const QString exe = QCoreApplication::applicationDirPath() + QStringLiteral("/notepadpp-qt");
+#endif
         const QString key = QStringLiteral("npp-qt-test-%1").arg(QCoreApplication::applicationPid());
         qputenv("NPP_QT_INSTANCE_KEY", key.toUtf8());
         QProcess first;
