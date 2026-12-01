@@ -20,6 +20,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileOpenEvent>
+#include <QInputMethodEvent>
 #include <QFileInfo>
 #include <QTemporaryDir>
 #include <QStyleHints>
@@ -212,6 +213,45 @@ private slots:
         g.darkModeEnabled = false;
         w->applySettings();
         QCOMPARE(QGuiApplication::styleHints()->colorScheme(), Qt::ColorScheme::Light);
+    }
+
+    void imeCommitWithArrowMovesCaret()
+    {
+        // macOS Korean IME: an arrow key during composition commits "<syllable>\x1C"
+        CommandLine c;
+        c.noSession = true;
+        auto w = makeWindow(c);
+        ScintillaEditBase* e = w->pane(0)->editor();
+        e->send(SCI_SETTEXT, 0, reinterpret_cast<sptr_t>("ab"));
+        e->send(SCI_GOTOPOS, 1);
+        // composing 가, then Left: the input method commits only "\x1C"
+        QInputMethodEvent compose(QString::fromUtf8("\xea\xb0\x80"), {});
+        QApplication::sendEvent(e, &compose);
+        QInputMethodEvent ev(QString(), {});
+        ev.setCommitString(QStringLiteral("\x1c"));
+        QApplication::sendEvent(e, &ev);
+        QByteArray text(static_cast<int>(e->send(SCI_GETLENGTH)), '\0');
+        e->send(SCI_GETTEXT, text.size() + 1, reinterpret_cast<sptr_t>(text.data()));
+        QCOMPARE(QString::fromUtf8(text), QString::fromUtf8("a\xea\xb0\x80" "b"));
+        QCOMPARE(e->send(SCI_GETCURRENTPOS), 1); // before 가
+    }
+
+    void imeQueriesExcludeComposition()
+    {
+        // input methods (macOS Hanja conversion) read the text around the composition without it
+        CommandLine c;
+        c.noSession = true;
+        auto w = makeWindow(c);
+        ScintillaEditBase* e = w->pane(0)->editor();
+        e->send(SCI_SETTEXT, 0, reinterpret_cast<sptr_t>("ab"));
+        e->send(SCI_GOTOPOS, 1);
+        QInputMethodEvent compose(QString::fromUtf8("\xed\x95\x9c"), {}); // 한
+        QApplication::sendEvent(e, &compose);
+        QCOMPARE(static_cast<QWidget*>(e)->inputMethodQuery(Qt::ImSurroundingText).toString(), QStringLiteral("ab"));
+        QCOMPARE(static_cast<QWidget*>(e)->inputMethodQuery(Qt::ImCursorPosition).toInt(), 1);
+        QCOMPARE(static_cast<QWidget*>(e)->inputMethodQuery(Qt::ImAnchorPosition).toInt(), 1);
+        QCOMPARE(static_cast<QWidget*>(e)->inputMethodQuery(Qt::ImAbsolutePosition).toInt(), 1);
+        QCOMPARE(static_cast<QWidget*>(e)->inputMethodQuery(Qt::ImEnabled).toBool(), true);
     }
 
     void menuStatesFollowDocuments()

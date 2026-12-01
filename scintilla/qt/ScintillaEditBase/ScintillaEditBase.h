@@ -157,6 +157,7 @@ private:
 	QElapsedTimer time;
 
 	Scintilla::Position preeditPos;
+	QString preeditText; // Notepad++ Qt port: composition shown at preeditPos
 	QString preeditString;
 
 	int wheelDelta;
