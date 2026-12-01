@@ -1,5 +1,6 @@
 // UI smoke tests of the phase 2 MVP (offscreen): open/edit/save/close/reopen, split view,
 // encoding, language, session round trip, menu coverage.
+#include "FileOpenHandler.h"
 #include "MainWindow.h"
 #include "editor/EditorPane.h"
 #include "menu/ActionRegistry.h"
@@ -18,6 +19,7 @@
 #include <QProcess>
 #include <QDir>
 #include <QFile>
+#include <QFileOpenEvent>
 #include <QFileInfo>
 #include <QTemporaryDir>
 #include <QTest>
@@ -67,7 +69,8 @@ private slots:
     {
         QVERIFY(m_user.isValid() && m_work.isValid());
         qputenv("NPP_QT_USER_DIR", m_user.path().toUtf8());
-        qputenv("NPP_DATA_DIR", (QCoreApplication::applicationDirPath() + QStringLiteral("/data")).toUtf8());
+        if (!qEnvironmentVariableIsSet("NPP_DATA_DIR")) // macOS: ctest points it into the app bundle
+            qputenv("NPP_DATA_DIR", (QCoreApplication::applicationDirPath() + QStringLiteral("/data")).toUtf8());
         initRegexLocale();
     }
 
@@ -108,6 +111,51 @@ private slots:
         QVERIFY(p->tabBar()->isVisible());
         QVERIFY(p->tabBar()->height() > 0);
         QVERIFY(p->editor()->geometry().top() >= p->tabBar()->geometry().bottom());
+    }
+
+    // macOS Finder / Dock: QFileOpenEvent before the window exists is queued, later ones open at once
+    void fileOpenEventsOpenFiles()
+    {
+        const QString a = work("finder-a.txt"), b = work("finder-b.txt");
+        writeAll(a, "a");
+        writeAll(b, "b");
+        FileOpenHandler handler;
+        qApp->installEventFilter(&handler);
+        QFileOpenEvent early(a);
+        QCoreApplication::sendEvent(qApp, &early);
+        QCOMPARE(handler.pending(), QStringList{a});
+        CommandLine c;
+        c.noSession = true;
+        auto w = makeWindow(c);
+        handler.setWindow(w.get());
+        QVERIFY(handler.pending().isEmpty());
+        QVERIFY(w->files().findByPath(a.toStdString()));
+        QFileOpenEvent late(QUrl::fromLocalFile(b));
+        QCoreApplication::sendEvent(qApp, &late);
+        QVERIFY(w->files().findByPath(b.toStdString()));
+        QCOMPARE(text(w->currentPane()->editor()), std::string("b"));
+        qApp->removeEventFilter(&handler);
+    }
+
+    // macOS: defaults that clash with system shortcuts are remapped (menu/PlatformShortcuts.h)
+    void platformDefaultShortcuts()
+    {
+        CommandLine c;
+        c.noSession = true;
+        auto w = makeWindow(c);
+        auto keys = [&w](int id) { return w->actions()->action(id)->shortcuts(); };
+#if defined(Q_OS_MACOS)
+        // Qt::CTRL is Cmd here
+        QCOMPARE(keys(IDM_SEARCH_REPLACE), QList<QKeySequence>{QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_H)});
+        QCOMPARE(keys(IDM_SEARCH_MARK), QList<QKeySequence>{QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_M)});
+        QCOMPARE(keys(IDM_EDIT_BLOCK_COMMENT), QList<QKeySequence>{QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_Slash)});
+        QCOMPARE(keys(IDM_EDIT_AUTOCOMPLETE), QList<QKeySequence>{QKeySequence(Qt::ALT | Qt::Key_Escape)});
+        QCOMPARE(keys(IDM_FILE_EXIT), QList<QKeySequence>{QKeySequence(Qt::CTRL | Qt::Key_Q)});
+        QCOMPARE(keys(IDM_SETTING_PREFERENCE), QList<QKeySequence>{QKeySequence(Qt::CTRL | Qt::Key_Comma)});
+#else
+        QCOMPARE(keys(IDM_SEARCH_REPLACE), QList<QKeySequence>{QKeySequence(Qt::CTRL | Qt::Key_H)});
+        QCOMPARE(keys(IDM_EDIT_BLOCK_COMMENT), QList<QKeySequence>{QKeySequence(Qt::CTRL | Qt::Key_Q)});
+#endif
     }
 
     void openEditSaveCloseReopen()
@@ -325,7 +373,11 @@ private slots:
     // Second start forwards its files to the running instance and exits at once
     void singleInstanceForwarding()
     {
+#if defined(Q_OS_MACOS)
+        const QString exe = QCoreApplication::applicationDirPath() + QStringLiteral("/notepadpp-qt.app/Contents/MacOS/notepadpp-qt");
+#else
         const QString exe = QCoreApplication::applicationDirPath() + QStringLiteral("/notepadpp-qt");
+#endif
         const QString key = QStringLiteral("npp-qt-test-%1").arg(QCoreApplication::applicationPid());
         qputenv("NPP_QT_INSTANCE_KEY", key.toUtf8());
         QProcess first;

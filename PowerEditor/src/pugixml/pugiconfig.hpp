@@ -16,7 +16,10 @@
 // #define PUGIXML_WCHAR_MODE
 
 // Uncomment this to enable from_chars/to_chars for number conversion
+// Qt port: Apple libc++ has floating-point from_chars only from macOS 26 (deployment target 14.4)
+#ifndef __APPLE__
 #define PUGIXML_CHARCONV_FLOAT
+#endif
 
 // Uncomment this to enable compact mode
 // #define PUGIXML_COMPACT

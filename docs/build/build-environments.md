@@ -11,7 +11,7 @@ Qt 포트의 검증 빌드와 릴리스 빌드가 OS별로 어떤 환경에서 �
 |---|---|---|---|---|
 | Windows x64 | 릴리스 중 | MSVC | 6.12.0 `msvc2022_64` | 포터블 zip, 심볼 zip |
 | Linux x86-64 | 릴리스 중 | GCC (g++ 12) | 6.12.0 `gcc_64` | AppImage, tar.gz |
-| macOS | 미구현 (계획) | Apple Clang (계획) | 6.12 Universal kit (계획) | 없음 (`.app` + `.dmg` 계획) |
+| macOS | 빌드·패키징 가능 (미릴리스) | Apple Clang | 6.12.1 Universal kit | Universal 2 `.dmg` (ad-hoc 서명) |
 
 모든 대상은 같은 소스를 C++20, CMake 3.24+, Ninja로 빌드하며 Qt 6.5 이상과 Core5Compat 모듈이 필요하다.
 도킹 백엔드는 기본값 `QT`를 사용한다. `ADS`는 전환 검토용 선택 옵션이다.
@@ -26,7 +26,7 @@ Qt 포트의 검증 빌드와 릴리스 빌드가 OS별로 어떤 환경에서 �
 | Windows MSVC | 있음 | 있음 | Qt kit과 컴파일러가 같고 빌드 폴더는 다르다 |
 | Windows MinGW | 있음 | 없음 | 컴파일러 호환 검증 전용 |
 | Linux | Ubuntu 26.04, Qt 6.10 | Ubuntu 22.04, Qt 6.12.0 | 환경이 달라 검증 통과가 패키지 빌드 통과를 보장하지 않는다 |
-| macOS | 없음 | 없음 | 프리셋만 존재 |
+| macOS | 있음 (`--macos`) | 있음 (`ci/package-macos.sh`) | 같은 Mac, 같은 Qt kit |
 
 릴리스 파일 자체는 `ci/test-package-windows.ps1`, `ci/test-package-linux.sh`로 따로 시험한다.
 
@@ -89,39 +89,37 @@ deb, rpm, Flatpak 생성 코드는 있으나 현재 비활성화되어 있다. �
 
 ## 5. macOS
 
-macOS는 아직 빌드한 적이 없다. 아래 내용은 [phase-macos.md](../plan/phase-macos.md)와 개발 계획서의 계획이며, 실제 빌드에서 바뀔 수 있다.
+M2 MacBook(Apple Silicon, macOS 27)에서 빌드·테스트한다. 작업 목록과 수동 확인 항목은 [phase-macos.md](../plan/phase-macos.md)를 본다.
 
-### 5.1 계획된 빌드 환경
+### 5.1 빌드 환경
 
 | 항목 | 내용 |
 |---|---|
-| 장비 | Mac (Apple Silicon 권장) |
+| 장비 | M2 MacBook (arm64). x86_64는 Rosetta 2로 기본 동작만 확인 |
 | 컴파일러 | Xcode Command Line Tools의 Apple Clang |
-| Qt | Qt 6.12 macOS kit (Universal) + Qt 5 Compatibility 모듈 |
-| CMake 프리셋 | `macos-release` (`arm64;x86_64` Universal 2) |
-| 번들 | `MACOSX_BUNDLE`, 데이터는 `Contents/Resources/data` |
+| Qt | Qt 6.12.1 macOS kit (Universal) + Qt 5 Compatibility 모듈 |
+| CMake 프리셋 | `macos-release` (`arm64;x86_64` Universal 2, 최소 macOS 14.4), `macos-arm64-debug` (일상 개발) |
+| 번들 | `MACOSX_BUNDLE` + `app/ui/resources/macos/Info.plist.in`, 데이터는 `Contents/Resources/data`, 아이콘은 `iconutil`로 만든 `.icns` |
 | 코드페이지 변환 | iconv (`app/core/platform/posix/CodepagePosix.cpp`) |
 
-### 5.2 계획된 릴리스 파일
+### 5.2 릴리스 파일
 
 | 파일 | 내용 |
 |---|---|
-| `.app` | `macdeployqt`로 Qt 런타임을 포함한 Universal 2 번들 |
-| `.dmg` | `.app` 배포용 디스크 이미지 |
+| `notepadpp-qt-<version>-macos-universal.dmg` | `macdeployqt`로 Qt 런타임을 넣고 ad-hoc 서명한 Universal 2 `Notepad++ Qt.app` + `/Applications` 링크 |
 
-개인 사용 단계는 ad-hoc 서명(`codesign -s -`)을 쓰고, 외부 배포에는 Apple Developer 계정의 서명과 공증이 필요하다.
+공증하지 않은 ad-hoc 서명이므로 내려받은 dmg의 앱은 Gatekeeper가 막는다. `xattr -dr com.apple.quarantine "/Applications/Notepad++ Qt.app"` 또는 "우클릭 → 열기"로 실행한다. 외부 배포에는 Apple Developer 계정의 서명과 공증이 필요하다.
 
 ### 5.3 구현 현황
 
 | 항목 | 상태 |
 |---|---|
-| `macos-release` 프리셋, 번들 속성, 데이터 경로 | 작성됨, 빌드 미확인 |
-| 권한 저장 (`osascript`) | 작성됨, 빌드 미확인 |
-| `ci/local-ci.sh` macOS 빌드 | 없음. macOS 호스트에서 실행하면 Linux Docker 빌드만 수행 |
-| `app/ui/CMakeLists.txt`의 macOS `install()` 규칙 | 없음 |
-| macOS 패키징 스크립트 | 없음 |
-| `ci/release.sh` 연동 | 없음. 현재 Windows 호스트 전용 |
-| 서명, 공증 | 없음 |
+| `macos-release`·`macos-arm64-debug` 프리셋, 번들, Info.plist, 데이터 경로 | 빌드·테스트 통과 |
+| `ci/local-ci.sh --macos` (macOS 호스트 기본값) | 있음. Universal 빌드 + ctest + 스모크 스크린샷 |
+| macOS 패키징·패키지 시험 | `ci/package-macos.sh`, `ci/test-package-macos.sh` |
+| `ci/release.sh` 연동 | Windows 호스트 전용. Mac에서 만든 dmg를 `--macos-dmg`로 추가 |
+| `app/ui/CMakeLists.txt`의 macOS `install()` 규칙 | 없음 (dmg는 빌드 트리의 번들을 사용) |
+| 서명, 공증 | ad-hoc 서명만 |
 
 ## 6. 공통 릴리스 흐름
 

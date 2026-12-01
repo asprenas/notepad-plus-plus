@@ -12,6 +12,10 @@
 #include <algorithm>
 #include <charconv>
 #include <cstdlib>
+#if defined(__APPLE__)
+#include <cerrno>
+#include <xlocale.h>
+#endif
 #include <memory>
 #include <stdexcept>
 #include <unordered_set>
@@ -161,6 +165,20 @@ double parseDouble(const std::u16string& input)
     size_t i = s.find_first_not_of(" \t\r\n\v\f");
     if (i == std::string::npos)
         throw std::invalid_argument("invalid stod argument");
+#if defined(__APPLE__)
+    // Apple libc++ has floating-point from_chars only from macOS 26; strtod_l with the C locale
+    // gives the same locale-independent parse on the 14.4 deployment target.
+    static const locale_t cLocale = newlocale(LC_ALL_MASK, "C", nullptr);
+    const char* begin = s.c_str() + i;
+    char* end = nullptr;
+    errno = 0;
+    const double v = strtod_l(begin, &end, cLocale);
+    if (end == begin)
+        throw std::invalid_argument("invalid stod argument");
+    if (errno == ERANGE)
+        throw std::out_of_range("stod argument out of range");
+    return v;
+#else
     double v = 0;
     const auto r = std::from_chars(s.data() + i, s.data() + s.size(), v);
     if (r.ec == std::errc::invalid_argument)
@@ -168,6 +186,7 @@ double parseDouble(const std::u16string& input)
     if (r.ec == std::errc::result_out_of_range)
         throw std::out_of_range("stod argument out of range");
     return v;
+#endif
 }
 
 void changeCase(std::u16string& s, TextCase c)

@@ -1,6 +1,6 @@
 # Qt 포트 빌드 가이드
 
-대상: `qt-port` 브랜치의 Qt 6 빌드 (Windows / Linux, macOS는 2026-11-09 주 추가 예정).
+대상: `qt-port` 브랜치의 Qt 6 빌드 (Windows / Linux / macOS).
 기존 Win32 빌드(`PowerEditor/visual.net`, `PowerEditor/gcc`)는 이 문서 대상이 아니다.
 
 ## 공통 준비
@@ -61,6 +61,27 @@ docker run --rm -v "$PWD:/src" -w /src npp-qt-linux bash -c \
   "cmake --preset linux-release && cmake --build --preset linux-release && ctest --test-dir build/linux-release"
 ```
 
+## macOS — Apple Silicon (M2에서 확인)
+
+설치 항목은 [macos-setup.md](macos-setup.md). Qt는 Qt Online Installer의 Universal kit를 쓴다 (Homebrew Qt는 arm64 전용).
+
+```bash
+export QTDIR="$HOME/Qt/6.12.1/macos"   # 설치 경로에 맞게
+# 일상 개발: arm64 단독 Debug
+cmake --preset macos-arm64-debug -DCMAKE_PREFIX_PATH="$QTDIR"
+cmake --build build/macos-arm64-debug
+ctest --test-dir build/macos-arm64-debug --output-on-failure
+open build/macos-arm64-debug/bin/notepadpp-qt.app
+# 릴리스: Universal 2 (arm64 + x86_64), 최소 macOS 14.4
+cmake --preset macos-release -DCMAKE_PREFIX_PATH="$QTDIR"
+cmake --build build/macos-release
+```
+
+결과는 `bin/notepadpp-qt.app` 번들이다. 데이터는 `Contents/Resources/data`, 테스트 실행 파일은 `bin/`에 있고
+ctest가 `NPP_DATA_DIR`로 번들 데이터를 가리킨다. 플러그인은 `.dylib`로 빌드된다.
+최소 OS 14.4에서는 Apple libc++의 부동소수 `std::from_chars`(macOS 26부터)를 쓸 수 없어 pugixml과
+`TextOps::parseDouble`이 `strtod` 계열로 대체한다.
+
 ## Linux — 네이티브 (Ubuntu 26.04 / Debian 계열)
 
 ```bash
@@ -93,7 +114,8 @@ QT_QPA_PLATFORM=offscreen ./build/linux-release/bin/notepadpp-qt --screenshot ou
 **push 전에 실행한다.**
 
 ```bash
-bash ci/local-ci.sh                 # 정적 검사 + Windows(MinGW, MSVC) + Linux(Docker), QT 백엔드
+bash ci/local-ci.sh                 # 정적 검사 + Windows(MinGW, MSVC) 또는 macOS(Universal) + Linux(Docker), QT 백엔드
+bash ci/local-ci.sh --macos         # macOS만 (macOS 호스트)
 bash ci/local-ci.sh --linux         # Linux만
 bash ci/local-ci.sh --msvc          # Windows MSVC만 (--mingw: MinGW만, --windows: 둘 다)
 bash ci/local-ci.sh --windows       # Windows만, QT 백엔드
@@ -107,7 +129,7 @@ bash ci/local-ci.sh --no-smoke      # 스크린샷 스모크 실행 생략
 | Windows MinGW | Qt 설치본 MinGW kit (`NPP_QT_DIR`, `NPP_QT_TOOLS`로 경로 변경) | `build/ci/windows-mingw-<backend>/` |
 | Windows MSVC | Qt `msvc2022_64` kit (`NPP_QT_MSVC_DIR`) + vswhere로 찾은 Visual Studio | `build/ci/windows-msvc-<backend>/` |
 | Linux (모든 호스트) | Docker 이미지 `npp-qt-linux`, 빌드 트리는 Docker 볼륨 `npp-qt-linux-build`(증분 빌드) | 볼륨 내부 |
-| macOS | 2026-11-09 주 추가 예정 | |
+| macOS | Universal Qt kit (`NPP_QT_MAC_DIR`, 기본값: 가장 새 `~/Qt/6.12.*/macos`), `macos-release` 프리셋, `lipo`로 Universal 확인 | `build/ci/macos-<backend>/` |
 
 결과: 마지막에 요약 표 출력, 실패 시 종료 코드 1. 로그 `build/ci/logs/`, 스크린샷 `build/ci/artifacts/`.
 Docker Desktop이 꺼져 있으면 Linux 항목은 `FAIL (no docker)`로 표시된다.
@@ -173,7 +195,9 @@ Windows: 레지스트리 `HKCU\Software\NotepadPlusPlusQt`, Linux: `~/.config/No
 | `bash ci/package-linux.sh --local` | Docker 없이 이 Linux에서 AppImage (로컬 확인용: `QT_DIR`, ninja, pkg-config + gio-2.0, `linuxdeploy`·`linuxdeploy-plugin-qt`·`linuxdeploy-plugin-appimage` 필요. 이 호스트의 glibc 이상에서만 실행) |
 | `powershell -ExecutionPolicy Bypass -File ci/test-package-windows.ps1` | 의존 DLL, 빈 PATH 실행, 포터블 시험 (설치본 시험은 비활성화) |
 | `bash ci/test-package-linux.sh` | Ubuntu 22.04/24.04, Debian 12, Fedora 41 새 컨테이너에서 AppImage 시험 |
-| `bash ci/release.sh [--publish]` | 로컬 전체 릴리스 ([release.md](release.md)) |
+| `bash ci/package-macos.sh` | `dist/` Universal 2 `.dmg` (macOS 호스트: `macdeployqt`, ad-hoc 서명, `hdiutil`) |
+| `bash ci/test-package-macos.sh` | dmg 마운트 후 서명·Universal·Info.plist·번들 외부 참조 검사, 네이티브와 Rosetta(x86_64) 스모크 실행 |
+| `bash ci/release.sh [--publish] [--macos-dmg FILE]` | 로컬 전체 릴리스 ([release.md](release.md)). macOS dmg는 Mac에서 만들어 `--macos-dmg`로 추가 |
 | GitHub Actions `Release` workflow | GitHub에서 빌드, 시험 후 draft 릴리스 생성 ([release.md](release.md)) |
 
 설치 레이아웃은 CMake `install()` 규칙(`app/ui/CMakeLists.txt`): Windows는 실행 파일 옆 `data/`,

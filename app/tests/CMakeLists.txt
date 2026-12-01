@@ -1,10 +1,14 @@
 find_package(Qt6 REQUIRED COMPONENTS Test)
 
-# Make tests runnable from plain ctest / IDEs on Windows: Qt DLLs on PATH.
+# Make tests runnable from plain ctest / IDEs: Qt DLLs on PATH (Windows), bundle data (macOS).
 function(npp_test_env test)
     if(WIN32)
         set_property(TEST ${test} APPEND PROPERTY ENVIRONMENT_MODIFICATION
             "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
+    elseif(APPLE)
+        # data is copied into the app bundle only; test executables sit next to it, not inside
+        set_property(TEST ${test} APPEND PROPERTY ENVIRONMENT_MODIFICATION
+            "NPP_DATA_DIR=set:$<TARGET_BUNDLE_CONTENT_DIR:notepadpp-qt>/Resources/data")
     endif()
 endfunction()
 
