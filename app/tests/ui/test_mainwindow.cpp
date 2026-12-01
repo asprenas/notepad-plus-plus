@@ -168,6 +168,45 @@ private slots:
         QCOMPARE(w->actions()->action(IDM_FILE_CLOSE)->text(), QStringLiteral("&Close"));
     }
 
+    void closeShortcutClosesTab()
+    {
+        CommandLine c;
+        c.noSession = true;
+        auto w = makeWindow(c);
+        w->show();
+        QVERIFY(QTest::qWaitForWindowExposed(w.get()));
+        w->actions()->trigger(IDM_FILE_NEW);
+        QCOMPARE(w->pane(0)->count(), 2);
+        QWidget* target = QApplication::focusWidget() ? QApplication::focusWidget() : w.get();
+        QTest::keyClick(target, Qt::Key_W, Qt::ControlModifier);
+        QCOMPARE(w->pane(0)->count(), 1);
+    }
+
+    void menuStatesFollowDocuments()
+    {
+        // macOS menu key equivalents (Cmd+W) do not open the menu, so the enabled state must be
+        // current without aboutToShow
+        CommandLine c;
+        c.noSession = true;
+        auto w = makeWindow(c);
+        QVERIFY(w->actions()->action(IDM_FILE_CLOSE)->isEnabled());
+    }
+
+#if defined(Q_OS_MACOS)
+    void minimizeShortcut()
+    {
+        CommandLine c;
+        c.noSession = true;
+        auto w = makeWindow(c);
+        const auto acts = w->findChildren<QAction*>();
+        const auto it = std::find_if(acts.begin(), acts.end(), [](QAction* a) {
+            return a->shortcut() == QKeySequence(Qt::CTRL | Qt::Key_M);
+        });
+        QVERIFY(it != acts.end()); // Cmd+M, Window > Minimize
+        QVERIFY(!(*it)->associatedObjects().isEmpty());
+    }
+#endif
+
     void openEditSaveCloseReopen()
     {
         const QString path = work("a.txt");

@@ -480,8 +480,14 @@ private slots:
         m_w->switchDocument(true);
         QWidget* popup = m_w->taskList();
         QVERIFY(popup);
+#if defined(Q_OS_MACOS)
+        // the Control key is Qt::Key_Meta on macOS (Qt::Key_Control is Cmd)
+        QTest::keyClick(popup, Qt::Key_Tab, Qt::MetaModifier);
+        QTest::keyRelease(popup, Qt::Key_Meta);
+#else
         QTest::keyClick(popup, Qt::Key_Tab, Qt::ControlModifier);
         QTest::keyRelease(popup, Qt::Key_Control);
+#endif
         QCOMPARE(current(), QStringLiteral("two.txt")); // MRU one, three, two: second step
         QVERIFY(!m_w->taskList());
 

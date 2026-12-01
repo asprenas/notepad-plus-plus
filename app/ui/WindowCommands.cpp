@@ -415,6 +415,20 @@ void MainWindow::registerWindowCommands()
 void MainWindow::connectWindowMenu()
 {
     if (QMenu* menu = menuOfAction(m_actions->action(IDM_WINDOW_WINDOWS))) {
+#if defined(Q_OS_MACOS)
+        // Cmd+M minimizes only through a menu item on macOS; Qt does not add one.
+        if (!m_minimizeAction) {
+            m_minimizeAction = new QAction(tr("Minimize"), this);
+            m_minimizeAction->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_M)); // Cmd+M
+            m_minimizeAction->setMenuRole(QAction::NoRole);
+            addAction(m_minimizeAction);
+            connect(m_minimizeAction, &QAction::triggered, this, &QWidget::showMinimized);
+        }
+        const QList<QAction*> existing = menu->actions();
+        QAction* first = existing.isEmpty() ? nullptr : existing.first();
+        menu->insertAction(first, m_minimizeAction);
+        menu->insertSeparator(first);
+#endif
         m_windowMenuActions.clear(); // owned by the previous menu
         connect(menu, &QMenu::aboutToShow, this, &MainWindow::updateWindowMenu);
     }

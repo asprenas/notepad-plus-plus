@@ -709,6 +709,9 @@ void MainWindow::onCurrentBufferChanged(EditorPane* pane, BufferId id)
     updateTitleAndStatus();
     updateDocumentList();
     panelsOnBufferChanged();
+    // menus refresh on aboutToShow, but macOS key equivalents (Cmd+W) check the state without
+    // opening the menu
+    m_actions->updateStates();
     if (b)
         pluginNotify(NPPN_BUFFERACTIVATED, static_cast<uintptr_t>(id));
 }
