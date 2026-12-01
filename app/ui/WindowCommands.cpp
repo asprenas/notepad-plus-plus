@@ -94,7 +94,12 @@ protected:
     }
     void keyReleaseEvent(QKeyEvent* e) override
     {
-        if (e->key() == Qt::Key_Control) {
+#if defined(Q_OS_MACOS)
+        constexpr int switchKey = Qt::Key_Meta; // the Control key on macOS
+#else
+        constexpr int switchKey = Qt::Key_Control;
+#endif
+        if (e->key() == switchKey) {
             finish(currentRow());
             return;
         }
@@ -394,9 +399,16 @@ void MainWindow::registerWindowCommands()
     const auto docSwitchMod = Qt::CTRL;
 #endif
     for (bool next : {true, false}) {
-        auto* sc = new QShortcut(next ? QKeySequence(docSwitchMod | Qt::Key_Tab) : QKeySequence(docSwitchMod | Qt::SHIFT | Qt::Key_Backtab), this);
-        sc->setContext(Qt::WindowShortcut);
-        connect(sc, &QShortcut::activated, this, [this, next] { switchDocument(next); });
+        // Shift+Tab arrives as Backtab on some platforms and as Shift+Tab on others (macOS)
+        const QList<QKeySequence> keys = next
+            ? QList<QKeySequence>{QKeySequence(docSwitchMod | Qt::Key_Tab)}
+            : QList<QKeySequence>{QKeySequence(docSwitchMod | Qt::SHIFT | Qt::Key_Backtab),
+                                  QKeySequence(docSwitchMod | Qt::SHIFT | Qt::Key_Tab)};
+        for (const QKeySequence& key : keys) {
+            auto* sc = new QShortcut(key, this);
+            sc->setContext(Qt::WindowShortcut);
+            connect(sc, &QShortcut::activated, this, [this, next] { switchDocument(next); });
+        }
     }
 }
 
