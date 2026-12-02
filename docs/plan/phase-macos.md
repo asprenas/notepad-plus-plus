@@ -44,13 +44,13 @@ Windows·Linux와 같은 코드베이스로 macOS 빌드·실행·배포를 지�
 | M2-01 | 완료 (수동 확인 2026-12-01) | About/Preferences/Quit 메뉴 역할 + Cmd+, / Cmd+Q. 세션 스냅샷이 켜져 있으면 저장 확인 없이 종료하고 다음 실행 때 복원(원본 동작) |
 | M2-02 | 완료 (수동 확인 2026-12-01) | `app/ui/menu/PlatformShortcuts.h` 대체표 (아래 4절). 문서 전환 Control+Tab / Control+Shift+Tab (#9) |
 | M2-03 | 완료 (수동 확인 2026-12-01) | 열기·저장·다른 이름 저장, 한글·공백 경로, 세션(탭·커서) 복원 |
-| M2-04 | 완료 (수동 확인 2026-12-01) | 마지막 창 닫으면 종료. Cmd+W 탭 닫기: 시작 직후 메뉴 상태가 갱신되지 않던 문제 수정 (#11). Window > Minimize(Cmd+M) 추가 (#11) |
+| M2-04 | 완료 (수동 확인 2026-12-01) | 마지막 창 닫으면 종료. Cmd+W 탭 닫기: 시작 직후 메뉴 상태가 갱신되지 않던 문제 수정 (#11). Window > Minimize(Cmd+M) 추가 (#11). 메뉴를 다시 만든 뒤(UI 언어 변경 등) 최소화·문서 목록이 예전 메뉴로 들어가 사라지던 문제 수정 (#17) |
 | M3-01 | 완료 (수동 확인 2026-12-01) | `FileOpenHandler` (`QFileOpenEvent`, 창 생성 전 이벤트는 대기열). Finder 다음으로 열기, Dock 드롭, `open -a`, 최소화 상태 복원 |
 | M3-02 | 부분 완료 | 조합 표시·Enter·Cmd+S·찾기 입력란 정상. 조합 중 방향키에서 글자가 사라지고 제어 문자가 들어가던 문제 수정 (#12). **한자 변환(Option+Return)은 편집기에서 동작 안 함** (아래 알려진 문제) |
 | M3-03 | 완료 (수동 확인 2026-12-01) | 도킹·플로팅·모니터 이동 정상. Fluent 툴바 아이콘·고정 탭 아이콘 HiDPI 대응 (#13). 기본(standard) 아이콘 세트는 16px BMP뿐이라 HiDPI에서 흐림(원본과 같음) |
 | M3-04 | 완료 (수동 확인 2026-12-02) | 시스템 따르기 즉시 반영. 시스템 다크 + 앱 라이트 모드에서 창이 어둡던 문제 수정 (#13). 다크 모드에서 메뉴·대화상자·상태 표시줄 대비 정상 |
 | M3-05 | 완료 (수동 확인 2026-12-02) | `--crash-test` 시 `crash/`에 리포트(스택 포함) 생성. 재실행 시 복구 안내, 저장 안 한 텍스트 복원 |
-| M3-06 | 완료 (수동 확인 2026-12-02) | Finder에서 보기(파일 선택), 기본 앱으로 열기, 터미널에서 열기(한글·공백 경로), `pwsh` 없으면 PowerShell 숨김. 한국어 UI에서 Finder·터미널 항목 미번역 (차후 작업) |
+| M3-06 | 완료 (수동 확인 2026-12-02) | Finder에서 보기(파일 선택), 기본 앱으로 열기, 터미널에서 열기(한글·공백 경로), `pwsh` 없으면 PowerShell 숨김. Finder·터미널 항목 번역 (#16) |
 | M3-07 | 완료 (수동 확인 2026-12-02) | `osascript` 관리자 암호 창으로 저장. 취소 시 메시지 없이 편집 내용 유지(Windows UAC 취소와 같음), 실패 시 경고 |
 | M4-01 | 완료 | `app/ui/resources/macos/Info.plist.in`, `iconutil`로 만든 `.icns` |
 | M4-02 | 완료 | `ci/package-macos.sh` → `dist/notepadpp-qt-<version>-macos-universal.dmg`. `ci/release.sh --macos-dmg FILE`로 릴리스에 추가 |
@@ -66,7 +66,7 @@ Windows·Linux와 같은 코드베이스로 macOS 빌드·실행·배포를 지�
 
 #### 차후 작업
 
-- **번역 일괄 정리**: 한국어 UI에서 탭 우클릭·File 메뉴의 "Finder에서 보기"·"터미널에서 열기" 항목이 영어로 표시된다. 플랫폼별 이름(`fileManagerName()`·`terminalName()`, `app/ui/PlatformShell.h`)으로 바꾼 문구가 원본 번역 키와 맞지 않는 것으로 보인다. 다른 macOS 전용 문구(Window > Minimize 등)까지 모아서 한 번에 수정한다.
+- ~~**번역 일괄 정리**~~ 완료 (#16, 2026-12-02): 원인은 macOS 문구가 아니라 포트가 추가한 `tr()` 문구 전체(약 364개)에 번역 파일이 없던 것. Qt Linguist(`app/ui/translations/notepadpp-qt_<code>.ts`, 바이너리에 내장)를 도입하고 한국어를 전부 번역했다. 찾기 상태 메시지는 원본 nativeLang `find-status-*` 문구로 바꿔 모든 원본 언어에서 번역된다. 다른 언어는 `.ts`만 추가하면 된다 (4절).
 - **PowerShell (pwsh)**: `pwsh`가 설치된 macOS·Linux에서 PowerShell 항목이 창 없이 백그라운드로 `pwsh`를 실행한다 (`app/ui/MainCommands.cpp:282`). Terminal(macOS)·터미널 에뮬레이터(Linux) 안에서 실행하도록 바꾼다.
 
 ### M0. M2 개발 환경
@@ -135,6 +135,7 @@ ad-hoc 서명 dmg를 다른 Mac에 내려받으면 quarantine 때문에 Gatekeep
 - **단축키**: Qt가 `Ctrl`을 `Cmd`로 매핑. 표시도 ⌘ 기호로 바뀌므로 문서·단축키 대화상자 표기 확인. 시스템 예약과 겹치는 기본값은 `menu/PlatformShortcuts.h`에서 바꾼다: Replace Cmd+Shift+H, Mark Cmd+Shift+M, 블록 주석 Cmd+Option+/ (Cmd+/는 Scintilla `SCI_WORDPARTLEFT`), 스트림 주석 Cmd+Option+Shift+/, 자동 완성 Option+Esc, 경로 완성 Option+Shift+Esc, 문서 전환 Control+Tab, 종료 Cmd+Q, 환경설정 Cmd+,. 최소화 Cmd+M은 macOS가 메뉴 항목으로만 처리하므로 Window > Minimize 항목을 둔다.
 - **메뉴 상태**: macOS 단축키(key equivalent)는 메뉴를 열지 않고 항목의 활성 상태를 확인한다. 상태 갱신을 `aboutToShow`에만 두지 말고 현재 문서 변경·창 활성화 때도 갱신한다.
 - **IME**: macOS 한국어 입력기는 조합 중 방향키를 조합 글자 없이 제어 문자(0x1C~0x1F)로만 확정한다. `ScintillaEditBase`에서 마지막 조합을 유지하고 커서를 옮긴다("Notepad++ Qt port" 주석, CRLF 유지).
+- **번역**: 원본 문구는 `nativeLang/*.xml`, 포트가 추가한 `tr()` 문구는 `notepadpp-qt_<code>.ts`(`qt_add_translations`, `:/i18n`)에서 온다. 원본에 같은 뜻의 문구가 있으면 `miscString` 등으로 nativeLang을 쓰고, 없을 때만 `tr()`를 쓴다. 문구를 바꾸면 `cmake --build <dir> --target update_translations`로 `.ts`를 갱신하고 번역을 채운다. 복수형을 코드에서 이어 붙이지 않는다(단수·복수 문장을 따로 둔다).
 - **외관**: 네이티브 위젯은 Qt 색 구성을 따른다. 앱 모드에 맞춰 `QStyleHints::setColorScheme`으로 고정하고, 시스템 따르기일 때만 해제한다.
 - **파일 열기**: Finder/Dock에서 여는 파일은 명령줄 인자가 아니라 `QFileOpenEvent`로 온다. `QApplication` 이벤트 필터에서 처리.
 - **플러그인 경로**: `.dylib`, `<번들>/Contents/PlugIns/`, `~/Library/Application Support/Notepad++Qt/plugins/`. 서드파티 플러그인은 사용자 폴더에 둔다: 번들 안에 넣으면 앱 서명 봉인이 깨지고(`a sealed resource is missing or invalid`), `/Applications`는 표준 계정이 쓸 수 없다. 번들 폴더는 앱과 함께 서명해 배포하는 플러그인용.
