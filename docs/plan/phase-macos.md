@@ -46,7 +46,7 @@ Windows·Linux와 같은 코드베이스로 macOS 빌드·실행·배포를 지�
 | M2-03 | 완료 (수동 확인 2026-12-01) | 열기·저장·다른 이름 저장, 한글·공백 경로, 세션(탭·커서) 복원 |
 | M2-04 | 완료 (수동 확인 2026-12-01) | 마지막 창 닫으면 종료. Cmd+W 탭 닫기: 시작 직후 메뉴 상태가 갱신되지 않던 문제 수정 (#11). Window > Minimize(Cmd+M) 추가 (#11). 메뉴를 다시 만든 뒤(UI 언어 변경 등) 최소화·문서 목록이 예전 메뉴로 들어가 사라지던 문제 수정 (#17) |
 | M3-01 | 완료 (수동 확인 2026-12-01) | `FileOpenHandler` (`QFileOpenEvent`, 창 생성 전 이벤트는 대기열). Finder 다음으로 열기, Dock 드롭, `open -a`, 최소화 상태 복원 |
-| M3-02 | 부분 완료 | 조합 표시·Enter·Cmd+S·찾기 입력란 정상. 조합 중 방향키에서 글자가 사라지고 제어 문자가 들어가던 문제 수정 (#12). **한자 변환(Option+Return)은 편집기에서 동작 안 함** (아래 알려진 문제) |
+| M3-02 | 완료 (수동 확인 2026-12-02) | 조합 표시·Enter·Cmd+S·찾기 입력란 정상. 조합 중 방향키에서 글자가 사라지고 제어 문자가 들어가던 문제 수정 (#12). 한자 변환(Option+Return): `ScintillaEditBase`가 `ImTextBeforeCursor`·`ImTextAfterCursor`에 응답하지 않아 편집기에서 후보창 없이 확정되던 문제 수정 (4절 IME) |
 | M3-03 | 완료 (수동 확인 2026-12-01) | 도킹·플로팅·모니터 이동 정상. Fluent 툴바 아이콘·고정 탭 아이콘 HiDPI 대응 (#13). 기본(standard) 아이콘 세트는 16px BMP뿐이라 HiDPI에서 흐림(원본과 같음) |
 | M3-04 | 완료 (수동 확인 2026-12-02) | 시스템 따르기 즉시 반영. 시스템 다크 + 앱 라이트 모드에서 창이 어둡던 문제 수정 (#13). 다크 모드에서 메뉴·대화상자·상태 표시줄 대비 정상 |
 | M3-05 | 완료 (수동 확인 2026-12-02) | `--crash-test` 시 `crash/`에 리포트(스택 포함) 생성. 재실행 시 복구 안내, 저장 안 한 텍스트 복원 |
@@ -62,7 +62,7 @@ Windows·Linux와 같은 코드베이스로 macOS 빌드·실행·배포를 지�
 
 #### 알려진 문제
 
-- **M3-02 한자 변환**: 2벌식에서 조합 중 Option+Return을 누르면 편집기(Scintilla)에서는 후보창 없이 글자가 확정된다. 찾기 대화상자 입력란(QLineEdit)에서는 동작한다. 입력기 이벤트 기록: 조합 문자열을 한 번 더 보낸 뒤 확정하며, 그 사이 `ImSurroundingText`·`ImCurrentSelection` 조회가 없다. 앱 단축키 충돌·입력기 초기화 호출은 없음을 확인했고, `ImEnabled`·`ImAbsolutePosition`·`ImAnchorPosition` 응답과 조합 제외 주변 텍스트(#12)로도 바뀌지 않았다. 다음 단계: QLineEdit과 `ScintillaEditBase`의 `QInputMethodQueryEvent` 비교(조회 기록용 작은 시험 앱), Qt cocoa의 `NSTextInputClient` 호출 확인. 저장소 이슈가 꺼져 있어 여기에 기록한다.
+- ~~**M3-02 한자 변환**~~ 해결 (2026-12-02): Qt cocoa의 `attributedSubstringForProposedRange`는 `ImTextBeforeCursor` + 조합 문자열 + `ImTextAfterCursor`로 문서를 돌려준다. `ScintillaEditBase`가 두 조회에 응답하지 않아 입력기가 확정한 음절을 읽지 못하고 변환 없이 확정했다(QLineEdit은 응답). 두 조회를 문단 텍스트(조합 제외)로 구현했다. 그전에 고친 `ImSurroundingText`·`ImCurrentSelection`은 이 경로에서 쓰이지 않는다.
 
 #### 차후 작업
 
@@ -134,7 +134,7 @@ ad-hoc 서명 dmg를 다른 Mac에 내려받으면 quarantine 때문에 Gatekeep
 
 - **단축키**: Qt가 `Ctrl`을 `Cmd`로 매핑. 표시도 ⌘ 기호로 바뀌므로 문서·단축키 대화상자 표기 확인. 시스템 예약과 겹치는 기본값은 `menu/PlatformShortcuts.h`에서 바꾼다: Replace Cmd+Shift+H, Mark Cmd+Shift+M, 블록 주석 Cmd+Option+/ (Cmd+/는 Scintilla `SCI_WORDPARTLEFT`), 스트림 주석 Cmd+Option+Shift+/, 자동 완성 Option+Esc, 경로 완성 Option+Shift+Esc, 문서 전환 Control+Tab, 종료 Cmd+Q, 환경설정 Cmd+,. 최소화 Cmd+M은 macOS가 메뉴 항목으로만 처리하므로 Window > Minimize 항목을 둔다.
 - **메뉴 상태**: macOS 단축키(key equivalent)는 메뉴를 열지 않고 항목의 활성 상태를 확인한다. 상태 갱신을 `aboutToShow`에만 두지 말고 현재 문서 변경·창 활성화 때도 갱신한다.
-- **IME**: macOS 한국어 입력기는 조합 중 방향키를 조합 글자 없이 제어 문자(0x1C~0x1F)로만 확정한다. `ScintillaEditBase`에서 마지막 조합을 유지하고 커서를 옮긴다("Notepad++ Qt port" 주석, CRLF 유지).
+- **IME**: macOS 한국어 입력기는 조합 중 방향키를 조합 글자 없이 제어 문자(0x1C~0x1F)로만 확정한다. `ScintillaEditBase`에서 마지막 조합을 유지하고 커서를 옮긴다("Notepad++ Qt port" 주석, CRLF 유지). 한자 변환은 입력기가 확정한 음절을 `ImTextBeforeCursor`로 다시 읽고 교체 범위(`setCommitString(text, -1, 1)`)로 바꾼다. Qt cocoa가 쓰는 조회: `ImAbsolutePosition`·`ImCursorPosition`·`ImAnchorPosition`·`ImTextBeforeCursor`·`ImTextAfterCursor`(조합 문자열은 Qt가 끼워 넣으므로 응답에서 뺀다).
 - **번역**: 원본 문구는 `nativeLang/*.xml`, 포트가 추가한 `tr()` 문구는 `notepadpp-qt_<code>.ts`(`qt_add_translations`, `:/i18n`)에서 온다. 원본에 같은 뜻의 문구가 있으면 `miscString` 등으로 nativeLang을 쓰고, 없을 때만 `tr()`를 쓴다. 문구를 바꾸면 `cmake --build <dir> --target update_translations`로 `.ts`를 갱신하고 번역을 채운다. 복수형을 코드에서 이어 붙이지 않는다(단수·복수 문장을 따로 둔다).
 - **외관**: 네이티브 위젯은 Qt 색 구성을 따른다. 앱 모드에 맞춰 `QStyleHints::setColorScheme`으로 고정하고, 시스템 따르기일 때만 해제한다.
 - **파일 열기**: Finder/Dock에서 여는 파일은 명령줄 인자가 아니라 `QFileOpenEvent`로 온다. `QApplication` 이벤트 필터에서 처리.

@@ -727,6 +727,26 @@ QVariant ScintillaEditBase::inputMethodQuery(Qt::InputMethodQuery query) const
 			return sqt->StringFromDocument(buffer.c_str());
 		}
 
+		// Notepad++ Qt port: macOS reads the document for NSTextInputClient
+		// attributedSubstringForProposedRange from these (text before + composition + text
+		// after). The Korean input method converts the syllable it just committed to Hanja
+		// (Option+Return) by reading it there and replacing it: without them it reads nothing
+		// and only commits. Paragraph text, composition excluded (Qt adds it).
+		case Qt::ImTextBeforeCursor:
+		{
+			const Scintilla::Position at = (preeditPos >= 0) ? preeditPos : pos;
+			return sqt->StringFromDocument(sqt->RangeText(sqt->pdoc->ParaUp(at), at).c_str());
+		}
+
+		case Qt::ImTextAfterCursor:
+		{
+			const Scintilla::Position paraEnd = sqt->pdoc->ParaDown(pos);
+			const Scintilla::Position from = (preeditPos >= 0)
+				? std::min(paraEnd, preeditPos + static_cast<Scintilla::Position>(sqt->BytesForDocument(preeditText).length()))
+				: pos;
+			return sqt->StringFromDocument(sqt->RangeText(from, paraEnd).c_str());
+		}
+
 		case Qt::ImCurrentSelection:
 		{
 			// Most of the time selection is small so can be stack allocated

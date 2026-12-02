@@ -252,6 +252,34 @@ private slots:
         QCOMPARE(static_cast<QWidget*>(e)->inputMethodQuery(Qt::ImAnchorPosition).toInt(), 1);
         QCOMPARE(static_cast<QWidget*>(e)->inputMethodQuery(Qt::ImAbsolutePosition).toInt(), 1);
         QCOMPARE(static_cast<QWidget*>(e)->inputMethodQuery(Qt::ImEnabled).toBool(), true);
+        QCOMPARE(static_cast<QWidget*>(e)->inputMethodQuery(Qt::ImTextBeforeCursor).toString(), QStringLiteral("a"));
+        QCOMPARE(static_cast<QWidget*>(e)->inputMethodQuery(Qt::ImTextAfterCursor).toString(), QStringLiteral("b"));
+    }
+
+    void imeHanjaConversionReplacesSyllable()
+    {
+        // macOS Korean Hanja conversion (Option+Return): the input method commits the syllable,
+        // reads it back through ImTextBeforeCursor (NSTextInputClient attributedSubstring...)
+        // and commits the Hanja over it with a replacement range (Qt: start -1, length 1)
+        CommandLine c;
+        c.noSession = true;
+        auto w = makeWindow(c);
+        ScintillaEditBase* e = w->pane(0)->editor();
+        e->send(SCI_SETTEXT, 0, reinterpret_cast<sptr_t>("ab"));
+        e->send(SCI_GOTOPOS, 1);
+        QInputMethodEvent compose(QString::fromUtf8("\xed\x95\x9c"), {}); // 한
+        QApplication::sendEvent(e, &compose);
+        QInputMethodEvent commit(QString(), {});
+        commit.setCommitString(QString::fromUtf8("\xed\x95\x9c"));
+        QApplication::sendEvent(e, &commit);
+        QCOMPARE(static_cast<QWidget*>(e)->inputMethodQuery(Qt::ImTextBeforeCursor).toString(), QString::fromUtf8("a\xed\x95\x9c"));
+        QCOMPARE(static_cast<QWidget*>(e)->inputMethodQuery(Qt::ImTextAfterCursor).toString(), QStringLiteral("b"));
+        QCOMPARE(static_cast<QWidget*>(e)->inputMethodQuery(Qt::ImAbsolutePosition).toInt(), 2);
+        QInputMethodEvent hanja(QString(), {});
+        hanja.setCommitString(QString::fromUtf8("\xe9\x9f\x93"), -1, 1); // 韓
+        QApplication::sendEvent(e, &hanja);
+        QCOMPARE(QString::fromStdString(text(e)), QString::fromUtf8("a\xe9\x9f\x93" "b"));
+        QCOMPARE(e->send(SCI_GETCURRENTPOS), 4); // after 韓 (3 bytes)
     }
 
     void menuStatesFollowDocuments()
