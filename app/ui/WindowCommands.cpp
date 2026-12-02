@@ -22,6 +22,7 @@
 #include <QKeyEvent>
 #include <QListWidget>
 #include <QMenu>
+#include <QMenuBar>
 #include <QPushButton>
 #include <QScreen>
 #include <QShortcut>
@@ -39,11 +40,15 @@ namespace {
 
 QString q(const std::string& s) { return QString::fromStdString(s); }
 
-QMenu* menuOfAction(QAction* a)
+// The menu of `a` inside `bar`: after rebuildMenus the replaced menu bar is deleted later, and
+// its menus are still associated with the action (the first one is then the old menu).
+QMenu* menuOfAction(QAction* a, const QObject* bar)
 {
     for (QObject* o : a->associatedObjects())
         if (auto* m = qobject_cast<QMenu*>(o))
-            return m;
+            for (const QObject* p = m; p; p = p->parent())
+                if (p == bar)
+                    return m;
     return nullptr;
 }
 
@@ -344,7 +349,7 @@ void MainWindow::showWindowsDialog()
 
 void MainWindow::updateWindowMenu()
 {
-    QMenu* menu = menuOfAction(m_actions->action(IDM_WINDOW_WINDOWS));
+    QMenu* menu = menuOfAction(m_actions->action(IDM_WINDOW_WINDOWS), menuBar());
     if (!menu)
         return;
     QAction* first = m_actions->action(IDM_WINDOW_MRU_FIRST);
@@ -414,7 +419,7 @@ void MainWindow::registerWindowCommands()
 
 void MainWindow::connectWindowMenu()
 {
-    if (QMenu* menu = menuOfAction(m_actions->action(IDM_WINDOW_WINDOWS))) {
+    if (QMenu* menu = menuOfAction(m_actions->action(IDM_WINDOW_WINDOWS), menuBar())) {
 #if defined(Q_OS_MACOS)
         // Cmd+M minimizes only through a menu item on macOS; Qt does not add one.
         if (!m_minimizeAction) {

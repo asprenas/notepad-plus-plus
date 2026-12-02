@@ -277,6 +277,26 @@ private slots:
         QVERIFY(!QFile::exists(QString::fromStdString(m_w->paths().nativeLangXml())));
     }
 
+#if defined(Q_OS_MACOS)
+    // Window > Minimize (Cmd+M) stays in the Window menu after rebuildMenus (UI language change):
+    // the replaced menu bar is deleted later and must not receive it
+    void windowMenuAfterRebuild()
+    {
+        const auto windowMenuTexts = [this] {
+            QStringList texts;
+            for (QAction* top : m_w->menuBar()->actions())
+                if (top->menu() && top->menu()->actions().contains(m_w->actions()->action(IDM_WINDOW_WINDOWS)))
+                    for (QAction* x : top->menu()->actions())
+                        texts << x->text();
+            return texts;
+        };
+        m_w->setUiLanguage("korean.xml");
+        QVERIFY2(windowMenuTexts().contains(QStringLiteral("Minimize")), qPrintable(windowMenuTexts().join(u'|')));
+        m_w->setUiLanguage("english.xml");
+        QVERIFY2(windowMenuTexts().contains(QStringLiteral("Minimize")), qPrintable(windowMenuTexts().join(u'|')));
+    }
+#endif
+
     void styleConfiguratorSaves()
     {
         GuiConfig& g = m_w->mutableConfig().gui;
