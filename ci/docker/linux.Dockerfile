@@ -10,7 +10,7 @@ FROM ubuntu:26.04
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends \
         build-essential cmake ninja-build git ca-certificates \
-        qt6-base-dev qt6-base-private-dev qt6-5compat-dev \
+        qt6-base-dev qt6-base-private-dev qt6-5compat-dev qt6-tools-dev qt6-l10n-tools \
         libxcb1-dev libgl-dev \
         fonts-dejavu-core fonts-noto-cjk \
         xvfb xauth qt6-gtk-platformtheme \

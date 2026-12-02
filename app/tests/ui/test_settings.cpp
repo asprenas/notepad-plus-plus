@@ -278,7 +278,7 @@ private slots:
     }
 
 #if defined(Q_OS_MACOS)
-    // Window > Minimize (Cmd+M) stays in the Window menu after rebuildMenus (UI language change):
+    // Window > Minimize (Cmd+M) stays in the Window menu after rebuildMenus (UI language change), translated:
     // the replaced menu bar is deleted later and must not receive it
     void windowMenuAfterRebuild()
     {
@@ -291,11 +291,31 @@ private slots:
             return texts;
         };
         m_w->setUiLanguage("korean.xml");
-        QVERIFY2(windowMenuTexts().contains(QStringLiteral("Minimize")), qPrintable(windowMenuTexts().join(u'|')));
+        QVERIFY2(windowMenuTexts().contains(QStringLiteral("최소화")), qPrintable(windowMenuTexts().join(u'|')));
         m_w->setUiLanguage("english.xml");
         QVERIFY2(windowMenuTexts().contains(QStringLiteral("Minimize")), qPrintable(windowMenuTexts().join(u'|')));
     }
 #endif
+    // The port's own strings (tr()) follow the UI language through the embedded notepadpp-qt_<code>.qm
+    void portStringsTranslated()
+    {
+        const auto mainWindowText = [](const char* s) { return QCoreApplication::translate("npp::ui::MainWindow", s); };
+        m_w->setUiLanguage("korean.xml");
+        QCOMPARE(mainWindowText("Minimize"), QStringLiteral("최소화"));
+#if !defined(Q_OS_WIN)
+        // Platform names replace upstream "Explorer" / "cmd" outside Windows, translated too
+        QCOMPARE(m_w->actions()->action(IDM_FILE_OPEN_CMD)->text(), QStringLiteral("터미널"));
+        QCOMPARE(folderCommandText(IDM_FILE_OPEN_CMD, true), QStringLiteral("터미널에서 파일이 위치한 폴더 열기"));
+#endif
+#if defined(Q_OS_MACOS)
+        QCOMPARE(folderCommandText(IDM_FILE_OPEN_FOLDER, true), QStringLiteral("Finder에서 파일이 위치한 폴더 열기"));
+#endif
+        m_w->setUiLanguage("english.xml");
+        QCOMPARE(mainWindowText("Minimize"), QStringLiteral("Minimize"));
+#if !defined(Q_OS_WIN)
+        QCOMPARE(m_w->actions()->action(IDM_FILE_OPEN_CMD)->text(), QStringLiteral("Terminal"));
+#endif
+    }
 
     void styleConfiguratorSaves()
     {

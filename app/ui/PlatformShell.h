@@ -1,6 +1,7 @@
 // Platform shell helpers shared by commands and panels (file manager, terminal).
 #pragma once
 
+#include <QCoreApplication>
 #include <QDesktopServices>
 #include <QDir>
 #include <QFileInfo>
@@ -70,7 +71,7 @@ inline QString fileManagerName()
 #elif defined(Q_OS_MACOS)
     return QStringLiteral("Finder");
 #else
-    return QStringLiteral("File Manager");
+    return QCoreApplication::translate("PlatformShell", "File Manager");
 #endif
 }
 inline QString terminalName()
@@ -78,7 +79,7 @@ inline QString terminalName()
 #if defined(Q_OS_WIN)
     return QStringLiteral("cmd");
 #else
-    return QStringLiteral("Terminal");
+    return QCoreApplication::translate("PlatformShell", "Terminal");
 #endif
 }
 
@@ -91,10 +92,10 @@ inline QString folderCommandText(int id, bool tabMenu)
     (void)id; (void)tabMenu;
     return {};
 #else
-    const QString prefix = tabMenu ? QStringLiteral("Open Containing Folder in ") : QString();
-    if (id == 41019) return prefix + fileManagerName();
-    if (id == 41020) return prefix + terminalName();
-    return {};
+    if (id != 41019 && id != 41020)
+        return {};
+    const QString name = id == 41019 ? fileManagerName() : terminalName();
+    return tabMenu ? QCoreApplication::translate("PlatformShell", "Open Containing Folder in %1").arg(name) : name;
 #endif
 }
 

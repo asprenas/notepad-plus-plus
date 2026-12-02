@@ -441,6 +441,7 @@ private:
     std::string                  m_currentThemePath;
     core::NativeLanguage         m_englishLang;
     QTranslator*                 m_qtTranslator = nullptr;
+    QTranslator*                 m_appTranslator = nullptr;
     QPointer<QDialog>            m_styleConfigurator;
     bool                         m_goToOffsetMode = false, m_columnEditorNumbers = false;
     QDialog*                     m_charRangeDialog = nullptr;

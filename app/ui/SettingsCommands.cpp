@@ -72,7 +72,7 @@ void MainWindow::setUiLanguage(const std::string& fileName)
 }
 
 // Qt's own strings (standard buttons, file dialogs, message boxes) in the UI language:
-// qtbase_<code>.qm from <app>/translations or the Qt installation.
+// qtbase_<code>.qm from <app>/translations or the Qt installation. Also the port's own strings.
 void MainWindow::loadQtTranslation()
 {
     static const std::map<std::string, const char*> kCodes = {
@@ -84,14 +84,23 @@ void MainWindow::loadQtTranslation()
         {"russian.xml", "ru"}, {"slovak.xml", "sk"}, {"swedish.xml", "sv"}, {"turkish.xml", "tr"}, {"ukrainian.xml", "uk"},
         {"chineseSimplified.xml", "zh_CN"}, {"taiwaneseMandarin.xml", "zh_TW"}, {"hongKongCantonese.xml", "zh_TW"},
     };
-    if (m_qtTranslator) {
-        QCoreApplication::removeTranslator(m_qtTranslator);
-        delete m_qtTranslator;
-        m_qtTranslator = nullptr;
-    }
+    for (QTranslator** old : {&m_qtTranslator, &m_appTranslator})
+        if (*old) {
+            QCoreApplication::removeTranslator(*old);
+            delete *old;
+            *old = nullptr;
+        }
     const auto it = m_nativeLang.isLoaded() ? kCodes.find(m_currentLanguageFile) : kCodes.end();
     if (it == kCodes.end())
         return;
+    // The port's own strings (tr()): notepadpp-qt_<code>.qm embedded by qt_add_translations
+    auto* app = new QTranslator(this);
+    if (app->load(QStringLiteral(":/i18n/notepadpp-qt_") + QLatin1String(it->second))) {
+        QCoreApplication::installTranslator(app);
+        m_appTranslator = app;
+    } else {
+        delete app;
+    }
     auto* t = new QTranslator(this);
     const QString file = QStringLiteral("qtbase_") + QLatin1String(it->second);
     if (t->load(file, QCoreApplication::applicationDirPath() + QStringLiteral("/translations"))
