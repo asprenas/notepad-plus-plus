@@ -1,12 +1,12 @@
 # Qt 포트 빌드 가이드
 
-대상: `qt-port` 브랜치의 Qt 6 빌드 (Windows / Linux / macOS).
+대상: `master` 브랜치의 Qt 6 빌드 (Windows / Linux / macOS).
 기존 Win32 빌드(`PowerEditor/visual.net`, `PowerEditor/gcc`)는 이 문서 대상이 아니다.
 
 ## 공통 준비
 
 ```bash
-git clone --recurse-submodules -b qt-port https://github.com/asprenas/notepad-plus-plus.git
+git clone --recurse-submodules https://github.com/asprenas/notepad-plus-plus.git
 # 이미 clone 했다면
 git submodule update --init --recursive
 ```
@@ -15,11 +15,12 @@ git submodule update --init --recursive
 |---|---|
 | CMake | 3.24+ |
 | Ninja | 아무 버전 |
-| Qt | 6.5+ (Core, Gui, Widgets, **Core5Compat**) |
+| Qt | 6.5+ (Core, Gui, Widgets, **Core5Compat**), 번역용 LinguistTools (선택) |
 | 컴파일러 | C++20 (MSVC 2022 / MinGW 13 / GCC 13+ / Clang 17+) |
 
 `Core5Compat`는 Scintilla Qt 레이어(`PlatQt.cpp`)의 `QTextCodec` 때문에 필요하다.
 Qt 온라인 설치본에서는 "Qt 5 Compatibility Module"을 선택해야 한다.
+`LinguistTools`(`lupdate`·`lrelease`)가 없으면 빌드는 되지만 포트가 추가한 문구는 영어로 남는다 (아래 "번역").
 
 빌드 결과: `build/<preset>/bin/notepadpp-qt[.exe]` + `bin/data/` (`langs.model.xml`, `stylers.model.xml` 복사본)
 
@@ -86,7 +87,7 @@ ctest가 `NPP_DATA_DIR`로 번들 데이터를 가리킨다. 플러그인은 `.d
 
 ```bash
 sudo apt install build-essential cmake ninja-build qt6-base-dev qt6-base-private-dev \
-                 qt6-5compat-dev libxcb1-dev libgl-dev
+                 qt6-5compat-dev qt6-tools-dev qt6-l10n-tools libxcb1-dev libgl-dev
 cmake --preset linux-release
 cmake --build --preset linux-release
 ./build/linux-release/bin/notepadpp-qt
@@ -100,6 +101,20 @@ cmake --build --preset linux-release
 |---|---|---|
 | `NPP_DOCKING_BACKEND` | `QT` (기본) / `ADS` | 도킹 구현 선택. `QT`는 QDockWidget 기반 구현, `ADS`는 전환 검토용 선택 옵션 |
 | `BUILD_TESTING` | `ON` (기본) / `OFF` | `app/tests` 빌드 |
+
+## 번역
+
+원본 문구(메뉴, 대화상자, 메시지)는 `nativeLang/*.xml`에서, 포트가 추가한 `tr()` 문구는
+`app/ui/translations/notepadpp-qt_<code>.ts`에서 온다. `.ts`는 빌드할 때 `.qm`으로 바뀌어 바이너리(`:/i18n`)에 들어가고,
+UI 언어를 고르면 `qtbase_<code>.qm`과 함께 읽힌다.
+
+```bash
+cmake --build build/<preset> --target update_translations   # 소스에서 문구를 모아 .ts 갱신
+```
+
+갱신 후 새 문구(`type="unfinished"`)를 번역한다. 원본에 같은 뜻의 문구가 있으면 `tr()` 대신 nativeLang 문구(`miscString` 등)를 쓴다.
+새 언어는 `.ts` 파일을 만들고 `app/ui/CMakeLists.txt`의 `TS_FILES`에 추가한다. 언어 파일 이름과 코드의 대응은
+`MainWindow::loadQtTranslation()`의 표에 있다.
 
 ## 스모크 테스트
 
@@ -150,7 +165,7 @@ bash ci/check-docking-abstraction.sh   # ADS 사용이 app/ui/docking/ads/ 밖�
 
 0단계 샘플은 창/도킹 상태를 `QSettings`(조직명 `NotepadPlusPlusQt`)에 저장한다.
 Windows: 레지스트리 `HKCU\Software\NotepadPlusPlusQt`, Linux: `~/.config/NotepadPlusPlusQt/`.
-설정 파일 폴더는 `%APPDATA%\Notepad++Qt` (Linux `~/.config/notepad++qt`)이며 원본 Notepad++ 폴더와 분리되어 있다.
+설정 파일 폴더는 `%APPDATA%\Notepad++Qt` (Linux `~/.config/notepad++qt`, macOS `~/Library/Application Support/Notepad++Qt`)이며 원본 Notepad++ 폴더와 분리되어 있다.
 
 ## CLion
 

@@ -232,14 +232,15 @@
 - Wayland: 창 위치 복원 불가(best-effort), 단일 인스턴스 활성화는 `xdg-activation` 확인, 플로팅 도킹 패널 동작 검증(부록 B).
 - IME: ibus/fcitx5 양쪽 검증.
 
-### 6.4 macOS (2026-11-09 주 착수)
-- 메뉴바: 전역 메뉴바로 표시. `About`/`Preferences`/`Quit`는 `QAction::MenuRole`로 앱 메뉴에 배치.
-- 단축키: Qt는 `Ctrl`을 `Cmd`로 자동 매핑 — `shortcuts.xml`의 Ctrl 조합은 Cmd로 동작. 실제 Control 키가 필요한 조합(`Qt::MetaModifier`)과 시스템 예약 단축키(Cmd+H, Cmd+Q 등) 충돌 검토.
-- 파일 열기: Finder 더블클릭/Dock 드롭은 `QFileOpenEvent` 처리 필요(명령줄 인자로 오지 않음).
-- 앱 수명주기: 마지막 창을 닫아도 앱 유지되는 macOS 관례 반영 여부 결정.
-- 배포: `macdeployqt`, Universal 2 바이너리(arm64 + x86_64), 코드 서명·공증(notarization) — 외부 배포 시 Apple Developer 계정 필요. 개인 사용만이면 ad-hoc 서명으로 충분.
-- 다크모드: 시스템 외관 자동 추종.
-- IME: macOS 한국어 입력기(2벌식) 조합 중 표시·커서 위치 검증.
+### 6.4 macOS (2026-11-09 주 착수, 2026-12-02 수동 확인 완료)
+진행 상태와 설계 메모는 [phase-macos.md](phase-macos.md), 확인 결과는 [phase-macos-checklist.md](phase-macos-checklist.md).
+- 메뉴바: 전역 메뉴바로 표시. `About`/`Preferences`/`Quit`는 `QAction::MenuRole`로 앱 메뉴에 배치. — 완료
+- 단축키: Qt는 `Ctrl`을 `Cmd`로 자동 매핑 — `shortcuts.xml`의 Ctrl 조합은 Cmd로 동작. 시스템 예약과 겹치는 기본값은 `menu/PlatformShortcuts.h` 대체표로 바꿈. — 완료
+- 파일 열기: Finder 더블클릭/Dock 드롭은 `QFileOpenEvent`로 처리. — 완료
+- 앱 수명주기: 마지막 창을 닫으면 종료(Notepad++ 동작)로 결정. Cmd+W는 탭 닫기, Window > Minimize(Cmd+M). — 완료
+- 배포: `macdeployqt`, Universal 2 바이너리(arm64 + x86_64), ad-hoc 서명 dmg. 외부 배포의 서명·공증(notarization)은 Apple Developer 계정이 필요해 보류.
+- 다크모드: 시스템 외관 자동 추종. — 완료
+- IME: macOS 한국어 입력기(2벌식) 조합 표시·커서 위치·조합 중 방향키·한자 변환. — 완료
 
 ---
 
@@ -345,8 +346,8 @@ notepad-plus-plus/
 | 저장소 | `https://github.com/asprenas/notepad-plus-plus` (업스트림 fork, **공개**) |
 | remote | `origin` = fork, `upstream` = `notepad-plus-plus/notepad-plus-plus` (참조용, 동기화 안 함) |
 | 기준점 | 업스트림 태그 `v8.9.8.1` (`dd40fe4`) — fork에도 태그 push |
-| 작업 브랜치 | `qt-port` (기준점에서 분기). fork의 `master`는 업스트림 미러로 두고 사용하지 않음 |
-| 기능 브랜치 | 필요 시 `qt-port`에서 `feat/<주제>` 분기 후 병합 |
+| 작업 브랜치 | `master` (fork 기본 브랜치). 초기 작업 브랜치 `qt-port`(기준점에서 분기)는 2026-11-07 이후 갱신하지 않으며 `master`에 포함되어 있다 |
+| 기능 브랜치 | `master`에서 `feat/`·`fix/`·`docs/<주제>` 분기 → PR → merge commit으로 병합 |
 | 업스트림 수정 반영 | 필요한 수정만 `upstream` fetch 후 `cherry-pick` 또는 수동 반영 |
 | 공개 저장소 유의 | 비밀정보(인증서, 서명 키, 토큰) 커밋 금지 |
 | CI | **GitHub은 저장소로만 사용, CI는 로컬에서만 수행** (2026-11-02). fork의 GitHub Actions 비활성화(저장소 설정 `actions enabled=false`). push 전 `bash ci/local-ci.sh` 실행 |

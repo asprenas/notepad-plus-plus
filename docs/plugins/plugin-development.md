@@ -7,7 +7,7 @@
 
 ## 1. 개요
 
-Notepad++ Qt 플러그인은 **C 함수 몇 개를 내보내는 공유 라이브러리**(Windows `.dll`, Linux `.so`)다.
+Notepad++ Qt 플러그인은 **C 함수 몇 개를 내보내는 공유 라이브러리**(Windows `.dll`, Linux `.so`, macOS `.dylib`)다.
 앱은 시작할 때 플러그인 폴더의 라이브러리를 읽고, 함수 포인터 표(`NppApi`)를 넘겨준다. 플러그인은 이 표로
 편집기에 Scintilla 메시지(`SCI_*`)를 보내고, 문서를 열고, 메뉴·패널·툴바 버튼을 등록한다.
 
@@ -83,10 +83,13 @@ endif()
 |---|---|---|
 | Windows | `<설치 폴더>\plugins\<이름>\<이름>.dll` | `%APPDATA%\Notepad++Qt\plugins\<이름>\<이름>.dll` (포터블: `<앱>\plugins`) |
 | Linux | `<prefix>/lib/notepadpp-qt/plugins/<이름>/lib<이름>.so` 또는 `<앱 폴더>/plugins/...` | `~/.config/notepad++qt/plugins/<이름>/lib<이름>.so` (`<이름>.so`도 됨) |
+| macOS | `<앱>.app/Contents/PlugIns/<이름>/lib<이름>.dylib` | `~/Library/Application Support/Notepad++Qt/plugins/<이름>/lib<이름>.dylib` |
 
 - 사용자 폴더는 **설정 폴더 아래 `plugins`** 다 (`-settingsDir`, 포터블 모드를 따른다). 설정 > 가져오기 > "플러그인 가져오기"와
   플러그인 메뉴 > "플러그인 폴더 열기"가 이 폴더를 쓴다.
 - 앱 폴더를 먼저 읽고, 같은 이름(대소문자, `lib`, 확장자 무시)의 플러그인은 처음 것만 로드한다.
+- macOS에서 서드파티 플러그인은 사용자 폴더에 둔다. 번들(`Contents/PlugIns`) 안에 넣으면 앱의 코드 서명 봉인이 깨지고(`codesign --verify` 실패),
+  표준 계정은 `/Applications`에 쓸 수 없다. Rosetta(x86_64)로 실행하려면 플러그인도 Universal(`arm64;x86_64`)로 빌드한다.
 - 플러그인을 넣거나 뺀 뒤에는 앱을 다시 시작한다.
 - 명령줄 `-noPlugin`(원본과 같음) 또는 환경 변수 `NPP_QT_NO_PLUGINS`가 있으면 플러그인을 읽지 않는다.
 - 플러그인 설정 파일은 `NPPM_GETPLUGINSCONFIGDIR`(`<설정 폴더>/plugins/config`)에 둔다.

@@ -44,6 +44,8 @@
    깨끗한 작업 트리 → 로컬 CI 전체(`ci/local-ci.sh`) → 패키지(`ci/package-windows.ps1`,
    `ci/package-linux.sh`) → 패키지 시험(`ci/test-package-windows.ps1`, `ci/test-package-linux.sh`)
    → `dist/SHA256SUMS.txt`, `dist/release-notes.md`.
+   macOS dmg는 Mac에서 `bash ci/package-macos.sh`·`bash ci/test-package-macos.sh`로 만들고 시험한 뒤
+   `--macos-dmg dist/notepadpp-qt-<v>-macos-universal.dmg`로 추가한다 (`ci/release.sh`는 Windows 호스트 전용).
 3. 결과 확인 후 게시:
 
    ```bash
@@ -61,16 +63,20 @@
 | `notepadpp-qt-<v>-windows-x64-symbols.zip` | `notepadpp-qt.pdb` (크래시 덤프 분석용, 사용자 배포 불필요) |
 | `notepadpp-qt-<v>-linux-x86_64.AppImage` | Linux (glibc 2.35+, X11·Wayland) |
 | `notepadpp-qt-<v>-linux-x86_64.tar.gz` | Linux 포터블 AppDir (`AppDir/AppRun`) |
+| `notepadpp-qt-<v>-macos-universal.dmg` | macOS Universal 2, ad-hoc 서명 (`--macos-dmg`로 추가할 때만) |
 | `SHA256SUMS.txt` | 체크섬 |
 
 Windows 설치본과 Linux deb, rpm, Flatpak 생성은 차후 버전을 위해 비활성화되어 있다.
 
+GitHub Actions `Release` workflow는 macOS dmg를 만들지 않는다. 필요하면 draft에 Mac에서 만든 dmg를 직접 올린다.
+
 ## 5. 크래시 덤프 분석
 
 사용자가 보낸 `<설정 폴더>/crash/npp-*.dmp` 는 같은 버전의 `symbols.zip` 의 PDB 와 함께 Visual Studio
-또는 WinDbg 로 연다. Linux 는 `npp-*.log` 에 백트레이스가 있다(AppImage 는 심볼이 없어 함수 이름 일부만 보임).
+또는 WinDbg 로 연다. Linux·macOS 는 `npp-*.log` 에 백트레이스가 있다(AppImage 는 심볼이 없어 함수 이름 일부만 보임).
 
 ## 6. 서명
 
 현재 미서명(개인 사용 단계). 외부 배포 전에 Windows 코드 서명 인증서를 준비하고
 `ci/package-windows.ps1` 에서 `signtool` 로 exe·설치본을 서명한다.
+macOS dmg는 ad-hoc 서명이다. 외부 배포에는 Apple Developer 계정의 서명과 공증이 필요하다 ([phase-macos.md](../plan/phase-macos.md)).

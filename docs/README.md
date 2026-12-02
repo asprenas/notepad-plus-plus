@@ -29,8 +29,9 @@ docs/
 
 | 문서 | 내용 |
 |---|---|
-| [build.md](build/build.md) | Windows, Linux 빌드 명령, 로컬 CI, CLion 설정, 패키징 명령 |
+| [build.md](build/build.md) | Windows, Linux, macOS 빌드 명령, 번역 갱신, 로컬 CI, CLion 설정, 패키징 명령 |
 | [build-environments.md](build/build-environments.md) | OS별 컴파일러, Qt, 빌드 환경, 릴리스 파일 |
+| [macos-setup.md](build/macos-setup.md) | macOS 개발 환경 설치 체크리스트 |
 | [release.md](build/release.md) | 버전 관리와 릴리스 절차 |
 
 ## 계획 (`plan/`)
@@ -46,7 +47,8 @@ docs/
 | [phase-5-panels-extras.md](plan/phase-5-panels-extras.md) | 5단계: 패널, 부가 기능 |
 | [phase-6-packaging-stabilization.md](plan/phase-6-packaging-stabilization.md) | 6단계: 패키징, 안정화 |
 | [phase-7-plugin-api.md](plan/phase-7-plugin-api.md) | 7단계: 플러그인 API |
-| [phase-macos.md](plan/phase-macos.md) | macOS 지원 계획 |
+| [phase-macos.md](plan/phase-macos.md) | macOS 지원 계획과 진행 상태 |
+| [phase-macos-checklist.md](plan/phase-macos-checklist.md) | macOS 수동 확인 체크리스트와 결과 기록 |
 
 ## 플러그인 (`plugins/`)
 

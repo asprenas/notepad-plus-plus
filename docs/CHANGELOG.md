@@ -5,6 +5,25 @@
 
 ## [Unreleased]
 
+macOS 지원 추가, 포트 문구 번역. 수동 확인 결과는 [phase-macos-checklist.md](plan/phase-macos-checklist.md).
+
+### macOS
+- 빌드·패키징: `macos-release`(Universal 2, 최소 macOS 14.4)·`macos-arm64-debug` 프리셋, `.app` 번들, ad-hoc 서명 `.dmg` (`ci/package-macos.sh`), `ci/local-ci.sh --macos` (#7).
+- Finder·Dock·`open -a`로 여는 파일(`QFileOpenEvent`), 앱 메뉴(About·Preferences·Quit), 시스템 예약과 겹치는 단축키 대체표 (#7).
+- 이전 문서 Control+Shift+Tab (#9), 시작 직후 Cmd+W, Window > Minimize(Cmd+M) (#11).
+- 한국어 2벌식: 조합 중 방향키에서 글자가 사라지던 문제 (#12), 편집기에서 한자 변환(Option+Return) (#20).
+- HiDPI 툴바·고정 탭 아이콘, 시스템 다크 + 앱 라이트 모드 (#13).
+- 표준 계정은 `/Applications`에 쓸 수 없으므로 `~/Applications`에 설치. 서드파티 플러그인은 사용자 폴더에 둔다 (번들 안에 넣으면 서명 봉인이 깨짐).
+
+### 화면
+- 포트가 추가한 문구(`tr()`) 번역: Qt Linguist `.ts`를 바이너리에 내장, 한국어 전부 번역. 찾기 상태 메시지는 원본 nativeLang 문구를 써서 모든 원본 언어에서 번역되고, 영어 문구도 원본과 같아짐(예: `Count: 3 matches in entire file`) (#16).
+- 메뉴를 다시 만든 뒤(UI 언어 변경 등) 창 메뉴의 최소화·문서 목록, 실행 메뉴의 사용자 명령이 사라지던 문제 (#17).
+- 파일 > 현재 폴더 열기 > PowerShell: macOS·Linux에서 터미널 창 안에서 `pwsh` 실행, Finder에서 실행해도 Homebrew 등에 설치된 `pwsh`를 찾음 (#19).
+- 영어 UI에서 파일 > 새로 만들기·닫기 문구 유지 (#10). 세션 복원 뒤 탭바, 환경설정 대화상자 배치 (#3). ? 메뉴의 온라인 링크·업데이트 항목 비활성화 (#4).
+
+### 빌드
+- 번역 빌드에 Qt `LinguistTools` 사용(없으면 경고 후 영어). Linux CI 이미지에 `qt6-tools-dev qt6-l10n-tools` (#16).
+
 ## [0.2.2] - 2026-11-09
 
 앱 기능 변경 없음.
