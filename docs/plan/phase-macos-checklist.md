@@ -80,7 +80,7 @@
 - [x] "기본 앱으로 열기" → 시스템 기본 앱으로 열린다
 - [x] "터미널에서 열기"(원래 cmd 항목) → 터미널이 파일 폴더에서 열린다
 - [x] PowerShell 항목은 `pwsh`가 없으면 숨겨져 있다
-- 참고: 한국어 UI에서 Finder·터미널 항목이 영어로 표시됨 ([phase-macos.md](phase-macos.md) 3.1 차후 작업)
+- 참고: 한국어 UI에서 Finder·터미널 항목이 영어로 표시되던 문제는 #16에서 번역
 
 ### M3-07 보호된 경로 저장
 - [x] 쓰기 권한 없는 파일(예: `sudo touch /usr/local/npp-test.txt`) 편집 후 저장
