@@ -287,6 +287,8 @@ void MainWindow::registerSettingsCommands()
     r->setHandler(IDM_SETTING_IMPORTPLUGIN, {[this] {
 #if defined(Q_OS_WIN)
         const QString filter = tr("Notepad++ plugin (*.dll)");
+#elif defined(Q_OS_MACOS)
+        const QString filter = tr("Notepad++ plugin (*.dylib)");
 #else
         const QString filter = tr("Notepad++ plugin (*.so)");
 #endif
@@ -316,7 +318,14 @@ int MainWindow::importPlugins(const QStringList& files)
     std::error_code ec;
     for (const QString& f : files) {
         const QFileInfo fi(f);
-        const fs::path dir = pathFromUtf8(pathAppend(pluginsDir(), fi.completeBaseName().toStdString()));
+        // plugins/<name>/<file>: <name> without the "lib" prefix outside Windows (libtextcase.dylib
+        // goes to textcase/, the folder the plugin host and the build output use)
+        QString name = fi.completeBaseName();
+#if !defined(Q_OS_WIN)
+        if (name.startsWith(QLatin1String("lib")) && name.size() > 3)
+            name.remove(0, 3);
+#endif
+        const fs::path dir = pathFromUtf8(pathAppend(pluginsDir(), name.toStdString()));
         fs::create_directories(dir, ec);
         if (fs::copy_file(pathFromUtf8(f.toStdString()), dir / pathFromUtf8(fi.fileName().toStdString()),
                           fs::copy_options::overwrite_existing, ec))

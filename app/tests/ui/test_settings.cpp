@@ -671,6 +671,19 @@ private slots:
         f.close();
         QCOMPARE(m_w->importPlugins({dll}), 1);
         QVERIFY(QFile::exists(QString::fromStdString(m_w->pluginsDir()) + QStringLiteral("/MyPlugin/MyPlugin.dll")));
+#if !defined(Q_OS_WIN)
+        // lib<name>.dylib / .so goes to plugins/<name>/, where the plugin host looks for it
+#if defined(Q_OS_MACOS)
+        const QString lib = dir.filePath(QStringLiteral("libtextcase.dylib"));
+#else
+        const QString lib = dir.filePath(QStringLiteral("libtextcase.so"));
+#endif
+        QFile l(lib);
+        QVERIFY(l.open(QIODevice::WriteOnly));
+        l.close();
+        QCOMPARE(m_w->importPlugins({lib}), 1);
+        QVERIFY(QFile::exists(QString::fromStdString(m_w->pluginsDir()) + QStringLiteral("/textcase/") + QFileInfo(lib).fileName()));
+#endif
         QVERIFY(m_w->actions()->hasHandler(IDM_SETTING_IMPORTPLUGIN));
         QVERIFY(m_w->actions()->hasHandler(IDM_SETTING_OPENPLUGINSDIR));
     }
