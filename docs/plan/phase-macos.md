@@ -48,19 +48,26 @@ Windows·Linux와 같은 코드베이스로 macOS 빌드·실행·배포를 지�
 | M3-01 | 완료 (수동 확인 2026-12-01) | `FileOpenHandler` (`QFileOpenEvent`, 창 생성 전 이벤트는 대기열). Finder 다음으로 열기, Dock 드롭, `open -a`, 최소화 상태 복원 |
 | M3-02 | 부분 완료 | 조합 표시·Enter·Cmd+S·찾기 입력란 정상. 조합 중 방향키에서 글자가 사라지고 제어 문자가 들어가던 문제 수정 (#12). **한자 변환(Option+Return)은 편집기에서 동작 안 함** (아래 알려진 문제) |
 | M3-03 | 완료 (수동 확인 2026-12-01) | 도킹·플로팅·모니터 이동 정상. Fluent 툴바 아이콘·고정 탭 아이콘 HiDPI 대응 (#13). 기본(standard) 아이콘 세트는 16px BMP뿐이라 HiDPI에서 흐림(원본과 같음) |
-| M3-04 | 부분 완료 | 시스템 따르기 즉시 반영. 시스템 다크 + 앱 라이트 모드에서 창이 어둡던 문제 수정 (#13). 다크 모드 대비는 수동 확인 필요 |
-| M3-05~07 | 수동 확인 필요 | |
+| M3-04 | 완료 (수동 확인 2026-12-02) | 시스템 따르기 즉시 반영. 시스템 다크 + 앱 라이트 모드에서 창이 어둡던 문제 수정 (#13). 다크 모드에서 메뉴·대화상자·상태 표시줄 대비 정상 |
+| M3-05 | 완료 (수동 확인 2026-12-02) | `--crash-test` 시 `crash/`에 리포트(스택 포함) 생성. 재실행 시 복구 안내, 저장 안 한 텍스트 복원 |
+| M3-06 | 완료 (수동 확인 2026-12-02) | Finder에서 보기(파일 선택), 기본 앱으로 열기, 터미널에서 열기(한글·공백 경로), `pwsh` 없으면 PowerShell 숨김. 한국어 UI에서 Finder·터미널 항목 미번역 (차후 작업) |
+| M3-07 | 완료 (수동 확인 2026-12-02) | `osascript` 관리자 암호 창으로 저장. 취소 시 메시지 없이 편집 내용 유지(Windows UAC 취소와 같음), 실패 시 경고 |
 | M4-01 | 완료 | `app/ui/resources/macos/Info.plist.in`, `iconutil`로 만든 `.icns` |
 | M4-02 | 완료 | `ci/package-macos.sh` → `dist/notepadpp-qt-<version>-macos-universal.dmg`. `ci/release.sh --macos-dmg FILE`로 릴리스에 추가 |
 | M4-03 | 완료 | ad-hoc 서명, `codesign --verify --deep --strict` 통과 |
-| M4-04 | 자동 시험 완료 · 새 계정 수동 확인 필요 | `ci/test-package-macos.sh`: dmg 마운트·복사, 서명·Universal·Info.plist·번들 외부 참조 검사, 스모크 |
-| M4-05 | 스모크 완료 | Rosetta(`arch -x86_64`)로 파일 열기·스크린샷 통과. 저장·플러그인은 수동 확인 |
-| M5-01 | 부분 완료 | 플러그인을 `.dylib`로 빌드, `ui.plugins` 테스트 통과(사용자 플러그인 폴더). `Contents/PlugIns` 로드는 수동 확인 |
-| M5-02 | 수동 확인 필요 | |
+| M4-04 | 완료 (수동 확인 2026-12-02) | `ci/test-package-macos.sh`: dmg 마운트·복사, 서명·Universal·Info.plist·번들 외부 참조 검사, 스모크. 새 표준 계정: `~/Applications` 설치(`/Applications`는 관리자 인증 필요), Qt 없이 실행, 설정 생성, 다음으로 열기·기본 앱 지정, 아이콘 |
+| M4-05 | 완료 (수동 확인 2026-12-02) | Rosetta(`arch -x86_64`) 스모크(파일 열기·스크린샷) 통과. /Applications 설치본을 `arch -x86_64`로 실행: 종류 Intel, 열기·편집·저장, Universal 플러그인(textcase) 로드 |
+| M5-01 | 완료 (수동 확인 2026-12-02) | 플러그인을 `.dylib`로 빌드, `ui.plugins` 테스트 통과. 사용자 폴더·`Contents/PlugIns` 양쪽 로드, Rosetta에서 Universal 플러그인 로드 |
+| M5-02 | 완료 (수동 확인 2026-12-02) | ad-hoc 서명 앱이 사용자 폴더의 별도 빌드 플러그인 로드. 번들 안에 넣으면 `codesign --verify` 실패(봉인 깨짐)하지만 이 Mac에서는 quarantine을 붙여도 경고 없이 실행(App Translocation). 공증 배포 시 실패하므로 사용자 폴더 권장 (4절) |
 
 #### 알려진 문제
 
 - **M3-02 한자 변환**: 2벌식에서 조합 중 Option+Return을 누르면 편집기(Scintilla)에서는 후보창 없이 글자가 확정된다. 찾기 대화상자 입력란(QLineEdit)에서는 동작한다. 입력기 이벤트 기록: 조합 문자열을 한 번 더 보낸 뒤 확정하며, 그 사이 `ImSurroundingText`·`ImCurrentSelection` 조회가 없다. 앱 단축키 충돌·입력기 초기화 호출은 없음을 확인했고, `ImEnabled`·`ImAbsolutePosition`·`ImAnchorPosition` 응답과 조합 제외 주변 텍스트(#12)로도 바뀌지 않았다. 다음 단계: QLineEdit과 `ScintillaEditBase`의 `QInputMethodQueryEvent` 비교(조회 기록용 작은 시험 앱), Qt cocoa의 `NSTextInputClient` 호출 확인. 저장소 이슈가 꺼져 있어 여기에 기록한다.
+
+#### 차후 작업
+
+- **번역 일괄 정리**: 한국어 UI에서 탭 우클릭·File 메뉴의 "Finder에서 보기"·"터미널에서 열기" 항목이 영어로 표시된다. 플랫폼별 이름(`fileManagerName()`·`terminalName()`, `app/ui/PlatformShell.h`)으로 바꾼 문구가 원본 번역 키와 맞지 않는 것으로 보인다. 다른 macOS 전용 문구(Window > Minimize 등)까지 모아서 한 번에 수정한다.
+- **PowerShell (pwsh)**: `pwsh`가 설치된 macOS·Linux에서 PowerShell 항목이 창 없이 백그라운드로 `pwsh`를 실행한다 (`app/ui/MainCommands.cpp:282`). Terminal(macOS)·터미널 에뮬레이터(Linux) 안에서 실행하도록 바꾼다.
 
 ### M0. M2 개발 환경
 
@@ -114,6 +121,8 @@ Homebrew Qt는 arm64 전용이라 Universal 빌드에 쓸 수 없다. arm64 단�
 
 ad-hoc 서명 dmg를 다른 Mac에 내려받으면 quarantine 때문에 Gatekeeper가 차단한다. 배포 안내에 `xattr -dr com.apple.quarantine /Applications/Notepad++Qt.app` 또는 "우클릭 → 열기"를 적는다.
 
+설치 위치: `/Applications`는 admin 그룹만 쓸 수 있어 표준 계정이 드래그하면 관리자 인증을 요구한다. 관리자 권한이 없으면 `~/Applications`에 설치한다(앱은 위치와 무관하게 동작, 설정은 `~/Library/Application Support/Notepad++Qt/`). 배포 안내에 함께 적는다.
+
 ### M5. 플러그인
 
 | ID | 작업 | 완료 조건 |
@@ -128,7 +137,7 @@ ad-hoc 서명 dmg를 다른 Mac에 내려받으면 quarantine 때문에 Gatekeep
 - **IME**: macOS 한국어 입력기는 조합 중 방향키를 조합 글자 없이 제어 문자(0x1C~0x1F)로만 확정한다. `ScintillaEditBase`에서 마지막 조합을 유지하고 커서를 옮긴다("Notepad++ Qt port" 주석, CRLF 유지).
 - **외관**: 네이티브 위젯은 Qt 색 구성을 따른다. 앱 모드에 맞춰 `QStyleHints::setColorScheme`으로 고정하고, 시스템 따르기일 때만 해제한다.
 - **파일 열기**: Finder/Dock에서 여는 파일은 명령줄 인자가 아니라 `QFileOpenEvent`로 온다. `QApplication` 이벤트 필터에서 처리.
-- **플러그인 경로**: `.dylib`, `<번들>/Contents/PlugIns/`, `~/Library/Application Support/Notepad++Qt/plugins/`.
+- **플러그인 경로**: `.dylib`, `<번들>/Contents/PlugIns/`, `~/Library/Application Support/Notepad++Qt/plugins/`. 서드파티 플러그인은 사용자 폴더에 둔다: 번들 안에 넣으면 앱 서명 봉인이 깨지고(`a sealed resource is missing or invalid`), `/Applications`는 표준 계정이 쓸 수 없다. 번들 폴더는 앱과 함께 서명해 배포하는 플러그인용.
 - **외부 배포(향후)**: Apple Developer 계정 서명 + 공증. 공증은 hardened runtime이 필수이며, 이때 서드파티 플러그인 로드를 위해 `com.apple.security.cs.disable-library-validation` entitlement가 필요하다.
 
 ## 5. 완료 기준
