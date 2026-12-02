@@ -746,6 +746,10 @@ Qt %3</translation>
         <translation>Notepad++ 플러그인 (*.dll)</translation>
     </message>
     <message>
+        <source>Notepad++ plugin (*.dylib)</source>
+        <translation>Notepad++ 플러그인 (*.dylib)</translation>
+    </message>
+    <message>
         <source>Notepad++ plugin (*.so)</source>
         <translation>Notepad++ 플러그인 (*.so)</translation>
     </message>
