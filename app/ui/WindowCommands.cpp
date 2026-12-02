@@ -429,6 +429,7 @@ void MainWindow::connectWindowMenu()
             addAction(m_minimizeAction);
             connect(m_minimizeAction, &QAction::triggered, this, &QWidget::showMinimized);
         }
+        m_minimizeAction->setText(tr("Minimize")); // menus are rebuilt on a UI language change
         const QList<QAction*> existing = menu->actions();
         QAction* first = existing.isEmpty() ? nullptr : existing.first();
         menu->insertAction(first, m_minimizeAction);

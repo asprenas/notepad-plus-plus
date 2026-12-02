@@ -185,7 +185,8 @@ bool MainWindow::findNextInCurrent(const SearchOptions& o, bool showStatus)
     const auto m = findNext(e, o, from);
     if (!m) {
         if (showStatus && m_findDialog)
-            m_findDialog->setStatus(tr("Find: Can't find the text \"%1\"").arg(q(o.findWhat)), Status::Failed);
+            m_findDialog->setStatus(miscString("find-status-cannot-find", "Find: Can't find the text \"$STR_REPLACE$\"")
+                                        .replace(QStringLiteral("$STR_REPLACE$"), q(o.findWhat)), Status::Failed);
         if (!m_findDialog || !m_findDialog->isVisible())
             QApplication::beep();
         return false;
@@ -197,8 +198,8 @@ bool MainWindow::findNextInCurrent(const SearchOptions& o, bool showStatus)
         ed->send(SCI_SETSEL, static_cast<uptr_t>(m->end), m->start);
     ed->send(SCI_SCROLLRANGE, static_cast<uptr_t>(m->end), m->start);
     if (showStatus && m_findDialog)
-        m_findDialog->setStatus(m->wrapped ? (o.directionDown ? tr("Find: Found the 1st occurrence from the top. The end of the document has been reached.")
-                                                              : tr("Find: Found the 1st occurrence from the bottom. The beginning of the document has been reached."))
+        m_findDialog->setStatus(m->wrapped ? (o.directionDown ? miscString("find-status-end-reached", "Find: Reached document end, first occurrence from the top found.")
+                                                              : miscString("find-status-top-reached", "Find: Reached document beginning, first occurrence from the bottom found."))
                                            : QString(),
                                 m->wrapped ? Status::Warning : Status::Normal);
     return true;
@@ -264,6 +265,14 @@ void MainWindow::runFindAction(int actionValue)
     const bool inSel = d->inSelection() && ed->send(SCI_GETSELECTIONSTART) != ed->send(SCI_GETSELECTIONEND);
     const intptr_t selStart = inSel ? ed->send(SCI_GETSELECTIONSTART) : 0, selEnd = inSel ? ed->send(SCI_GETSELECTIONEND) : -1;
     const bool readOnly = ed->send(SCI_GETREADONLY) != 0;
+    // Upstream status strings (nativeLang <MiscStrings> find-status-*): "1" and "$INT_REPLACE$" forms
+    const auto counted = [this](int n, const char* oneId, const char* one, const char* nbId, const char* nb) {
+        return n == 1 ? miscString(oneId, one) : miscString(nbId, nb).replace(QStringLiteral("$INT_REPLACE$"), QString::number(n));
+    };
+    const QString scope = QStringLiteral(" ") + (inSel ? miscString("find-status-scope-selection", "in selected text")
+                                                       : miscString("find-status-scope-all", "in entire file"));
+    // Port-only hit counts (no upstream string): singular / plural sources for the .ts files
+    const auto hits = [](int n, const QString& one, const QString& many) { return n == 1 ? one : many.arg(n); };
 
     switch (a) {
     case Action::FindNext:
@@ -271,23 +280,24 @@ void MainWindow::runFindAction(int actionValue)
         break;
     case Action::Count: {
         const int n = static_cast<int>(findAll(e, o, selStart, selEnd).size());
-        d->setStatus(tr("Count: %1 match%2.").arg(n).arg(n == 1 ? QString() : QStringLiteral("es")), n ? Status::Normal : Status::Failed);
+        d->setStatus(counted(n, "find-status-count-1-match", "Count: 1 match", "find-status-count-nb-matches", "Count: $INT_REPLACE$ matches") + scope,
+                     n ? Status::Normal : Status::Failed);
         break;
     }
     case Action::FindAllCurrent: {
         Buffer* b = currentBuffer();
         const int n = b ? findAllToPanel(o, {b}, inSel) : 0;
-        d->setStatus(tr("Find All in Current Document: %1 hit%2").arg(n).arg(n == 1 ? QString() : QStringLiteral("s")), n ? Status::Normal : Status::Failed);
+        d->setStatus(hits(n, tr("Find All in Current Document: 1 hit"), tr("Find All in Current Document: %1 hits")), n ? Status::Normal : Status::Failed);
         break;
     }
     case Action::FindAllOpen: {
         const int n = findAllToPanel(o, openBuffersInTabOrder(), false);
-        d->setStatus(tr("Find All in All Opened Documents: %1 hit%2").arg(n).arg(n == 1 ? QString() : QStringLiteral("s")), n ? Status::Normal : Status::Failed);
+        d->setStatus(hits(n, tr("Find All in All Opened Documents: 1 hit"), tr("Find All in All Opened Documents: %1 hits")), n ? Status::Normal : Status::Failed);
         break;
     }
     case Action::Replace: {
         if (readOnly) {
-            d->setStatus(tr("Replace: Cannot replace text. The current document is read only."), Status::Failed);
+            d->setStatus(miscString("find-status-replace-readonly", "Replace: Cannot replace text. The current document is read only"), Status::Failed);
             break;
         }
         // upstream processReplace: replace the current selection if it is a match, then find the next one
@@ -305,18 +315,19 @@ void MainWindow::runFindAction(int actionValue)
             }
         }
         if (findNextInCurrent(o, true))
-            d->setStatus(tr("Replace: 1 occurrence was replaced. The next occurrence found."));
+            d->setStatus(miscString("find-status-replaced-next-found", "Replace: 1 occurrence was replaced. The next occurrence found."));
         else
-            d->setStatus(tr("Replace: no more occurrence found."), Status::Failed);
+            d->setStatus(miscString("find-status-replace-not-found", "Replace: no occurrence was found"), Status::Failed);
         break;
     }
     case Action::ReplaceAll: {
         if (readOnly) {
-            d->setStatus(tr("Replace All: Cannot replace text. The current document is read only."), Status::Failed);
+            d->setStatus(miscString("find-status-replaceall-readonly", "Replace All: Cannot replace text. The current document is read only"), Status::Failed);
             break;
         }
         const int n = replaceAll(e, o, selStart, selEnd);
-        d->setStatus(tr("Replace All: %1 occurrence%2 replaced in %3.").arg(n).arg(n == 1 ? tr(" was") : tr("s were"), inSel ? tr("selected text") : tr("entire file")),
+        d->setStatus(counted(n, "find-status-replaceall-1-replaced", "Replace All: 1 occurrence was replaced", "find-status-replaceall-nb-replaced",
+                             "Replace All: $INT_REPLACE$ occurrences were replaced") + scope,
                      n ? Status::Normal : Status::Failed);
         break;
     }
@@ -328,7 +339,8 @@ void MainWindow::runFindAction(int actionValue)
             EditorPane* p = paneShowing(b->id);
             total += (p && p->current() == b->id) ? replaceAll(p->adapter(), o) : withDocument(b, [&o](const IEditor& x) { return replaceAll(x, o); });
         }
-        d->setStatus(tr("Replace in Opened Files: %1 occurrence%2 replaced.").arg(total).arg(total == 1 ? tr(" was") : tr("s were")),
+        d->setStatus(counted(total, "find-status-replaceinopenedfiles-1-replaced", "Replace in Opened Files: 1 occurrence was replaced",
+                             "find-status-replaceinopenedfiles-nb-replaced", "Replace in Opened Files: $INT_REPLACE$ occurrences were replaced"),
                      total ? Status::Normal : Status::Failed);
         break;
     }
@@ -358,8 +370,8 @@ void MainWindow::runFindAction(int actionValue)
         }
         const int n = runFindInFiles({}, o, replacing, &files);
         if (n >= 0)
-            d->setStatus(replacing ? tr("Replace in Projects: %1 occurrence%2 replaced.").arg(n).arg(n == 1 ? tr(" was") : tr("s were"))
-                                   : tr("Find in Projects: %1 hit%2").arg(n).arg(n == 1 ? QString() : QStringLiteral("s")),
+            d->setStatus(replacing ? hits(n, tr("Replace in Projects: 1 occurrence was replaced"), tr("Replace in Projects: %1 occurrences were replaced"))
+                                   : hits(n, tr("Find in Projects: 1 hit"), tr("Find in Projects: %1 hits")),
                          n ? Status::Normal : Status::Failed);
         else
             d->setStatus(tr("The search was cancelled."), Status::Warning);
@@ -387,8 +399,9 @@ void MainWindow::runFindAction(int actionValue)
         }
         int n = runFindInFiles(fo, o, replacing);
         if (n >= 0)
-            d->setStatus(replacing ? tr("Replace in Files: %1 occurrence%2 replaced.").arg(n).arg(n == 1 ? tr(" was") : tr("s were"))
-                                   : tr("Find in Files: %1 hit%2").arg(n).arg(n == 1 ? QString() : QStringLiteral("s")),
+            d->setStatus(replacing ? counted(n, "find-status-replaceinfiles-1-replaced", "Replace in Files: 1 occurrence was replaced",
+                                             "find-status-replaceinfiles-nb-replaced", "Replace in Files: $INT_REPLACE$ occurrences were replaced")
+                                   : hits(n, tr("Find in Files: 1 hit"), tr("Find in Files: %1 hits")),
                          n ? Status::Normal : Status::Failed);
         else
             d->setStatus(tr("The search was cancelled."), Status::Warning);
@@ -409,7 +422,8 @@ void MainWindow::runFindAction(int actionValue)
                 ed->send(SCI_MARKERADD, static_cast<uptr_t>(ed->send(SCI_LINEFROMPOSITION, static_cast<uptr_t>(m.start))), kMarkBookmark);
         }
         const int n = static_cast<int>(matches.size());
-        d->setStatus(tr("Mark: %1 match%2.").arg(n).arg(n == 1 ? QString() : QStringLiteral("es")), n ? Status::Normal : Status::Failed);
+        d->setStatus(counted(n, "find-status-mark-1-match", "Mark: 1 match", "find-status-mark-nb-matches", "Mark: $INT_REPLACE$ matches") + scope,
+                     n ? Status::Normal : Status::Failed);
         break;
     }
     case Action::ClearMarks:
@@ -468,7 +482,8 @@ bool MainWindow::runInSlices(size_t count, const std::function<void(size_t)>& wo
 int MainWindow::runFindInFiles(const FindInFilesOptions& fo, const SearchOptions& o, bool replacing,
                                const std::vector<std::string>* fileList)
 {
-    QProgressDialog progress(replacing ? tr("Replace in Files progress...") : tr("Find in Files progress..."), tr("Cancel"), 0, 1, this);
+    QProgressDialog progress(replacing ? miscString("replace-in-files-progress-title", "Replace In Files progress...")
+                                       : miscString("find-in-files-progress-title", "Find In Files progress..."), tr("Cancel"), 0, 1, this);
     // determinate range from the start: a 0..0 range is a busy indicator, whose animation timer event
     // the work would then run inside of (posted events, i.e. repaints, are deferred until it returns)
     progress.setWindowModality(Qt::WindowModal);

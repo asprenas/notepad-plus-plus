@@ -123,6 +123,20 @@ endif()
 qt_add_executable(notepadpp-qt main.cpp)
 target_link_libraries(notepadpp-qt PRIVATE npp_ui)
 
+# --- translations of the port's own strings (tr()), embedded as :/i18n/notepadpp-qt_<code>.qm.
+# Upstream strings come from nativeLang/*.xml; these cover what the port added.
+# `cmake --build <dir> --target update_translations` refreshes the .ts files from the sources.
+find_package(Qt6 QUIET COMPONENTS LinguistTools)
+if(Qt6LinguistTools_FOUND)
+    qt_add_translations(npp_ui
+        SOURCE_TARGETS npp_ui notepadpp-qt
+        TS_FILES translations/notepadpp-qt_ko.ts
+        RESOURCE_PREFIX "/i18n"
+        LUPDATE_OPTIONS -no-obsolete -locations none)
+else()
+    message(WARNING "Qt6 LinguistTools not found: the port's own strings stay in English")
+endif()
+
 # --- application icon: window icon (all platforms) + Explorer icon / version info (Windows)
 set(NPP_ICON_SIZES 16 32 48 64 128)
 set(NPP_ICON_FILES)

@@ -112,7 +112,7 @@ private slots:
         QCOMPARE(ed()->send(SCI_GETSELECTIONSTART), sptr_t(12));
         run(Action::FindNext); // wraps
         QCOMPARE(ed()->send(SCI_GETSELECTIONSTART), sptr_t(4));
-        QVERIFY(dlg()->status().contains(QStringLiteral("1st occurrence from the top")));
+        QVERIFY(dlg()->status().contains(QStringLiteral("first occurrence from the top")));
         dlg()->setOptions(opts("zzz"));
         run(Action::FindNext);
         QVERIFY(dlg()->status().contains(QStringLiteral("Can't find")));
@@ -128,7 +128,7 @@ private slots:
         setText("a1 b22 c333");
         dlg()->setOptions(opts("\\d+", "", SearchType::Regex));
         run(Action::Count);
-        QCOMPARE(dlg()->status(), QStringLiteral("Count: 3 matches."));
+        QCOMPARE(dlg()->status(), QStringLiteral("Count: 3 matches in entire file"));
     }
 
     void replaceAndReplaceAll()
@@ -199,7 +199,7 @@ private slots:
         dlg()->setOptions(opts("foo"));
         dlg()->setMarkOptions(true, true);
         run(Action::MarkAll);
-        QCOMPARE(dlg()->status(), QStringLiteral("Mark: 2 matches."));
+        QCOMPARE(dlg()->status(), QStringLiteral("Mark: 2 matches in entire file"));
         QCOMPARE(ed()->send(SCI_INDICATORVALUEAT, 31, 2), sptr_t(1));
         QVERIFY(ed()->send(SCI_MARKERGET, 1) & (1 << 20));
         QVERIFY(ed()->send(SCI_MARKERGET, 3) & (1 << 20));
