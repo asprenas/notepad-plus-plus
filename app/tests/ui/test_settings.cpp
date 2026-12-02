@@ -39,6 +39,7 @@
 #include <QMenuBar>
 #include <QRadioButton>
 #include <QTemporaryDir>
+#include <QProcess>
 #include <QTest>
 
 using namespace npp::core;
@@ -296,6 +297,34 @@ private slots:
         QVERIFY2(windowMenuTexts().contains(QStringLiteral("Minimize")), qPrintable(windowMenuTexts().join(u'|')));
     }
 #endif
+#if !defined(Q_OS_WIN)
+    // PowerShell outside Windows runs inside a terminal: emulator arguments, and the macOS
+    // Terminal script (run here with sh: quoted folder, removes itself, execs the program)
+    void terminalLaunch()
+    {
+        QCOMPARE(terminalExecArgs(QStringLiteral("gnome-terminal"), QStringLiteral("/usr/bin/pwsh")),
+                 QStringList({QStringLiteral("--"), QStringLiteral("/usr/bin/pwsh")}));
+        QCOMPARE(terminalExecArgs(QStringLiteral("/usr/bin/kitty"), QStringLiteral("pwsh")), QStringList({QStringLiteral("pwsh")}));
+        QCOMPARE(terminalExecArgs(QStringLiteral("xterm"), QStringLiteral("pwsh")),
+                 QStringList({QStringLiteral("-e"), QStringLiteral("pwsh")}));
+
+        QTemporaryDir tmp;
+        const QString dir = tmp.path() + QStringLiteral("/셸 it's $HOME");
+        QVERIFY(QDir().mkpath(dir));
+        const QString script = tmp.path() + QStringLiteral("/run.command");
+        QFile f(script);
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        f.write(terminalCommandScript(dir, QStringLiteral("/bin/pwd")));
+        f.close();
+        QProcess sh;
+        sh.start(QStringLiteral("/bin/sh"), {script});
+        QVERIFY(sh.waitForFinished());
+        QCOMPARE(sh.exitCode(), 0);
+        QCOMPARE(QFileInfo(QString::fromUtf8(sh.readAllStandardOutput()).trimmed()).canonicalFilePath(), QFileInfo(dir).canonicalFilePath());
+        QVERIFY(!QFile::exists(script));
+    }
+#endif
+
     // The port's own strings (tr()) follow the UI language through the embedded notepadpp-qt_<code>.qm
     void portStringsTranslated()
     {

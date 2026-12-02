@@ -279,7 +279,7 @@ void MainWindow::registerFileCommands()
 #if defined(Q_OS_WIN)
         QProcess::startDetached(QStringLiteral("powershell.exe"), {QStringLiteral("-NoExit")}, dir);
 #else
-        QProcess::startDetached(QStringLiteral("pwsh"), {}, dir);
+        openTerminalAt(dir, powerShellPath()); // in a terminal window: started directly, pwsh has none
 #endif
     }});
     r->setHandler(IDM_FILE_OPEN_DEFAULT_VIEWER, {[this] {

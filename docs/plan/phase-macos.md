@@ -67,7 +67,7 @@ Windows·Linux와 같은 코드베이스로 macOS 빌드·실행·배포를 지�
 #### 차후 작업
 
 - ~~**번역 일괄 정리**~~ 완료 (#16, 2026-12-02): 원인은 macOS 문구가 아니라 포트가 추가한 `tr()` 문구 전체(약 364개)에 번역 파일이 없던 것. Qt Linguist(`app/ui/translations/notepadpp-qt_<code>.ts`, 바이너리에 내장)를 도입하고 한국어를 전부 번역했다. 찾기 상태 메시지는 원본 nativeLang `find-status-*` 문구로 바꿔 모든 원본 언어에서 번역된다. 다른 언어는 `.ts`만 추가하면 된다 (4절).
-- **PowerShell (pwsh)**: `pwsh`가 설치된 macOS·Linux에서 PowerShell 항목이 창 없이 백그라운드로 `pwsh`를 실행한다 (`app/ui/MainCommands.cpp:282`). Terminal(macOS)·터미널 에뮬레이터(Linux) 안에서 실행하도록 바꾼다.
+- ~~**PowerShell (pwsh)**~~ 완료 (2026-12-02): 창 없이 백그라운드로 실행되던 `pwsh`를 터미널 안에서 실행한다. macOS는 `cd` 후 `exec pwsh`하는 임시 `.command` 스크립트(실행 시 스스로 삭제)를 Terminal로 열고(osascript 자동화 권한 불필요), Linux는 터미널별 실행 인자(`--`, `-x`, `-e`)를 쓴다. Finder에서 실행한 앱의 짧은 PATH 때문에 Homebrew 등에 설치된 `pwsh`를 못 찾아 메뉴가 숨겨지던 문제도 수정 (`powerShellPath()`, `app/ui/PlatformShell.h`).
 
 ### M0. M2 개발 환경
 
