@@ -4,11 +4,13 @@
 #include <QCoreApplication>
 #include <QDesktopServices>
 #include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QProcess>
 #include <QStandardPaths>
 #include <QString>
 #include <QStringList>
+#include <QTemporaryFile>
 #include <QUrl>
 
 namespace npp::ui {
@@ -33,13 +35,47 @@ inline void revealInFileManager(const QString& path)
 #endif
 }
 
-// Opens a command prompt / terminal in `dir`.
-inline void openTerminalAt(const QString& dir)
+// Arguments that make terminal emulator `term` run `program` (Linux / BSD).
+inline QStringList terminalExecArgs(const QString& term, const QString& program)
+{
+    const QString base = QFileInfo(term).fileName();
+    if (base == QLatin1String("gnome-terminal"))
+        return {QStringLiteral("--"), program};
+    if (base == QLatin1String("kitty"))
+        return {program};
+    if (base == QLatin1String("xfce4-terminal"))
+        return {QStringLiteral("-x"), program};
+    return {QStringLiteral("-e"), program}; // x-terminal-emulator, konsole, alacritty, xterm, $TERMINAL
+}
+
+// Shell script that Terminal.app runs for `program` in `dir` (macOS: `open -a Terminal` takes
+// no command). It removes itself first; paths are single-quoted, never spliced unquoted.
+inline QByteArray terminalCommandScript(const QString& dir, const QString& program)
+{
+    const auto quoted = [](QString v) { return QStringLiteral("'") + v.replace(QLatin1Char('\''), QStringLiteral("'\\''")) + QStringLiteral("'"); };
+    return QStringLiteral("#!/bin/sh\nrm -f -- \"$0\"\ncd -- %1 || exit 1\nexec %2\n").arg(quoted(dir), quoted(program)).toUtf8();
+}
+
+// Opens a command prompt / terminal in `dir`; with `program`, runs it there (not on Windows,
+// whose PowerShell command starts powershell.exe itself).
+inline void openTerminalAt(const QString& dir, const QString& program = {})
 {
 #if defined(Q_OS_WIN)
+    (void)program;
     QProcess::startDetached(QStringLiteral("cmd.exe"), {QStringLiteral("/K"), QStringLiteral("cd /d \"%1\"").arg(QDir::toNativeSeparators(dir))});
 #elif defined(Q_OS_MACOS)
-    QProcess::startDetached(QStringLiteral("open"), {QStringLiteral("-a"), QStringLiteral("Terminal"), dir});
+    if (program.isEmpty()) {
+        QProcess::startDetached(QStringLiteral("open"), {QStringLiteral("-a"), QStringLiteral("Terminal"), dir});
+        return;
+    }
+    QTemporaryFile script(QDir::tempPath() + QStringLiteral("/npp-terminal-XXXXXX.command"));
+    script.setAutoRemove(false); // removed by the script itself
+    if (!script.open())
+        return;
+    script.write(terminalCommandScript(dir, program));
+    script.close();
+    QFile::setPermissions(script.fileName(), QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
+    QProcess::startDetached(QStringLiteral("open"), {QStringLiteral("-a"), QStringLiteral("Terminal"), script.fileName()});
 #else
     QStringList terms;
     if (const QString env = qEnvironmentVariable("TERMINAL"); !env.isEmpty())
@@ -47,19 +83,38 @@ inline void openTerminalAt(const QString& dir)
     terms << QStringLiteral("x-terminal-emulator") << QStringLiteral("gnome-terminal") << QStringLiteral("konsole")
           << QStringLiteral("xfce4-terminal") << QStringLiteral("kitty") << QStringLiteral("alacritty") << QStringLiteral("xterm");
     for (const QString& term : terms)
-        if (QProcess::startDetached(term, {}, dir))
+        if (QProcess::startDetached(term, program.isEmpty() ? QStringList() : terminalExecArgs(term, program), dir))
             break;
 #endif
 }
 
-// PowerShell offered: always on Windows, elsewhere only with pwsh in PATH.
+// pwsh outside Windows: PATH, then the usual install folders (an app started from Finder or a
+// desktop launcher has a short PATH without Homebrew's). Empty when not installed.
+inline QString powerShellPath()
+{
+#if defined(Q_OS_WIN)
+    return QStringLiteral("powershell.exe");
+#else
+    static const QString path = [] {
+        QString p = QStandardPaths::findExecutable(QStringLiteral("pwsh"));
+        if (p.isEmpty())
+            p = QStandardPaths::findExecutable(QStringLiteral("pwsh"),
+                                               {QStringLiteral("/opt/homebrew/bin"), QStringLiteral("/usr/local/bin"),
+                                                QStringLiteral("/usr/local/microsoft/powershell/7"), QStringLiteral("/opt/microsoft/powershell/7"),
+                                                QStringLiteral("/snap/bin")});
+        return p;
+    }();
+    return path;
+#endif
+}
+
+// PowerShell offered: always on Windows, elsewhere only with pwsh installed.
 inline bool hasPowerShell()
 {
 #if defined(Q_OS_WIN)
     return true;
 #else
-    static const bool found = !QStandardPaths::findExecutable(QStringLiteral("pwsh")).isEmpty();
-    return found;
+    return !powerShellPath().isEmpty();
 #endif
 }
 
