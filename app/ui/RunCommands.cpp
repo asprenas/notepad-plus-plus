@@ -25,6 +25,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QMenu>
+#include <QMenuBar>
 #include <QMessageBox>
 #include <QProcess>
 #include <QPushButton>
@@ -42,11 +43,15 @@ namespace {
 
 QString q(const std::string& s) { return QString::fromStdString(s); }
 
-QMenu* menuOfAction(QAction* a)
+// The menu of `a` inside `bar`: after rebuildMenus the replaced menu bar is deleted later, and
+// its menus are still associated with the action (the first one is then the old menu).
+QMenu* menuOfAction(QAction* a, const QObject* bar)
 {
     for (QObject* o : a->associatedObjects())
         if (auto* m = qobject_cast<QMenu*>(o))
-            return m;
+            for (const QObject* p = m; p; p = p->parent())
+                if (p == bar)
+                    return m;
     return nullptr;
 }
 
@@ -215,7 +220,7 @@ void MainWindow::rebuildRunMenu()
         delete o.data();
     m_userCommandObjects.clear();
     QAction* validate = m_actions->action(IDM_EXECUTE_VALIDATE_SHORTCUTSXML);
-    QMenu* menu = menuOfAction(validate);
+    QMenu* menu = menuOfAction(validate, menuBar());
     if (!menu)
         return;
     // upstream: user commands after "Run...", sub menus by FolderName
