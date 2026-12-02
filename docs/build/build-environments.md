@@ -108,7 +108,7 @@ M2 MacBook(Apple Silicon, macOS 27)에서 빌드·테스트한다. 작업 목록
 |---|---|
 | `notepadpp-qt-<version>-macos-universal.dmg` | `macdeployqt`로 Qt 런타임을 넣고 ad-hoc 서명한 Universal 2 `Notepad++ Qt.app` + `/Applications` 링크 |
 
-공증하지 않은 ad-hoc 서명이므로 내려받은 dmg의 앱은 Gatekeeper가 막는다. `xattr -dr com.apple.quarantine "/Applications/Notepad++ Qt.app"` 또는 "우클릭 → 열기"로 실행한다. 외부 배포에는 Apple Developer 계정의 서명과 공증이 필요하다.
+공증하지 않은 ad-hoc 서명이므로 내려받은 dmg의 앱은 Gatekeeper가 막는다. `xattr -dr com.apple.quarantine "/Applications/Notepad++ Qt.app"` 또는 "우클릭 → 열기"로 실행한다. `/Applications`는 admin 그룹만 쓸 수 있으므로 표준 계정은 `~/Applications`(없으면 만든다)에 설치한다. 외부 배포에는 Apple Developer 계정의 서명과 공증이 필요하다.
 
 ### 5.3 구현 현황
 
