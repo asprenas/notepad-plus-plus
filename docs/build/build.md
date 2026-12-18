@@ -125,7 +125,7 @@ QT_QPA_PLATFORM=offscreen ./build/linux-release/bin/notepadpp-qt --screenshot ou
 
 ## 로컬 CI
 
-일상 검증은 로컬에서 수행한다. GitHub Actions는 수동 실행 릴리스 workflow에만 사용한다.
+일상 검증은 로컬에서 수행한다. GitHub Actions는 수동 실행 workflow(릴리스, macOS 확인)에만 사용한다.
 **push 전에 실행한다.**
 
 ```bash

@@ -26,11 +26,11 @@ Qt 포트의 검증 빌드와 릴리스 빌드가 OS별로 어떤 환경에서 �
 | Windows MSVC | 있음 | 있음 | Qt kit과 컴파일러가 같고 빌드 폴더는 다르다 |
 | Windows MinGW | 있음 | 없음 | 컴파일러 호환 검증 전용 |
 | Linux | Ubuntu 26.04, Qt 6.10 | Ubuntu 22.04, Qt 6.12.0 | 환경이 달라 검증 통과가 패키지 빌드 통과를 보장하지 않는다 |
-| macOS | 있음 (`--macos`) | 있음 (`ci/package-macos.sh`) | 같은 Mac, 같은 Qt kit |
+| macOS | 있음 (`--macos`) | 있음 (`ci/package-macos.sh`) | 같은 Mac(또는 Actions `macos-26` runner), 같은 Qt kit |
 
 릴리스 파일 자체는 `ci/test-package-windows.ps1`, `ci/test-package-linux.sh`로 따로 시험한다.
 
-일상 검증은 개발 장비에서 수행하고, GitHub Actions는 수동 실행 릴리스에만 사용한다. Actions 릴리스의 Windows 검증은 MSVC만 실행하며 MinGW는 제외한다.
+일상 검증은 개발 장비에서 수행하고, GitHub Actions는 수동 실행 릴리스(`release.yml`)와 macOS 확인(`macos.yml`)에만 사용한다. Actions 릴리스의 Windows 검증은 MSVC만 실행하며 MinGW는 제외한다.
 
 ## 3. Windows
 
