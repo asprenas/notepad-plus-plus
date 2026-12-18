@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Installs the Windows MSVC Qt kit and Qt 5 Compatibility from the official Qt repository.
+"""Installs the Windows MSVC or macOS Universal Qt kit and Qt 5 Compatibility from the official Qt repository.
 
 aqtinstall 3.3.0 looks for Windows Qt 6.12 in a repository folder that does not exist. This
 script reads the kit's Updates.xml, checks each archive against its .sha1 file and extracts it
-with 7-Zip. Used by .github/workflows/release.yml.
+with 7-Zip. Used by .github/workflows/release.yml and macos.yml.
 
-Usage: python ci/install-qt-windows.py --version 6.12.0 --output C:/Qt
-Prints the kit folder (<output>/<version>/msvc2022_64) on the last line.
+Usage: python ci/install-qt.py --version 6.12.0 --output C:/Qt [--platform windows|macos]
+Prints the kit folder (<output>/<version>/msvc2022_64 or <output>/<version>/macos) on the last line.
 """
 import argparse
 import hashlib
@@ -18,8 +18,23 @@ import time
 import urllib.request
 import xml.etree.ElementTree as ElementTree
 
-BASE_URL = "https://download.qt.io/online/qtsdkrepository/windows_x86/desktop"
-ARCH = "win64_msvc2022_64"
+BASE_URL = "https://download.qt.io/online/qtsdkrepository"
+PLATFORMS = {
+    "windows": {
+        "host": "windows_x86",
+        "repository_suffix": "_msvc2022_64",
+        "arch": "win64_msvc2022_64",
+        "kit": "msvc2022_64",
+        "required": ("bin/windeployqt.exe", "bin/Qt6Core5Compat.dll"),
+    },
+    "macos": {
+        "host": "mac_x64",
+        "repository_suffix": "",
+        "arch": "clang_64",
+        "kit": "macos",
+        "required": ("bin/macdeployqt", "lib/QtCore5Compat.framework"),
+    },
+}
 ATTEMPTS = 5
 TIMEOUT_SECONDS = 120
 HEADERS = {"User-Agent": "notepadpp-qt-ci"}
@@ -57,7 +72,7 @@ def download(url, path):
 def find_7zip():
     found = shutil.which("7z") or r"C:\Program Files\7-Zip\7z.exe"
     if not os.path.exists(found):
-        sys.exit("7-Zip (7z.exe) not found")
+        sys.exit("7-Zip (7z) not found")
     return found
 
 
@@ -65,11 +80,15 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--version", required=True)
     parser.add_argument("--output", required=True)
+    parser.add_argument("--platform", choices=sorted(PLATFORMS),
+                        default="macos" if sys.platform == "darwin" else "windows")
     args = parser.parse_args()
+    platform = PLATFORMS[args.platform]
+    arch = platform["arch"]
 
     compact = args.version.replace(".", "")
-    repository = f"{BASE_URL}/qt6_{compact}/qt6_{compact}_msvc2022_64"
-    wanted = {f"qt.qt6.{compact}.{ARCH}", f"qt.qt6.{compact}.addons.qt5compat.{ARCH}"}
+    repository = f"{BASE_URL}/{platform['host']}/desktop/qt6_{compact}/qt6_{compact}{platform['repository_suffix']}"
+    wanted = {f"qt.qt6.{compact}.{arch}", f"qt.qt6.{compact}.addons.qt5compat.{arch}"}
 
     updates = ElementTree.fromstring(with_retries("Updates.xml", lambda: read_url(f"{repository}/Updates.xml")))
     packages = [p for p in updates.findall("PackageUpdate") if p.findtext("Name") in wanted]
@@ -78,7 +97,7 @@ def main():
         sys.exit(f"packages not found in Updates.xml: {sorted(missing)}")
 
     seven_zip = find_7zip()
-    kit = os.path.join(args.output, args.version, "msvc2022_64")
+    kit = os.path.join(args.output, args.version, platform["kit"])
     downloads = os.path.join(args.output, ".downloads")
     os.makedirs(downloads, exist_ok=True)
     for package in packages:
@@ -92,8 +111,8 @@ def main():
             os.remove(path)
     os.rmdir(downloads)
 
-    for required in ("windeployqt.exe", "Qt6Core5Compat.dll"):
-        if not os.path.exists(os.path.join(kit, "bin", required)):
+    for required in platform["required"]:
+        if not os.path.exists(os.path.join(kit, required)):
             sys.exit(f"{required} not found in {kit}")
     print(kit)
 

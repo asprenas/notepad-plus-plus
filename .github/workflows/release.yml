@@ -1,6 +1,6 @@
 name: Release
 
-# Builds and tests the Windows and Linux packages, then creates a draft GitHub release.
+# Builds and tests the Windows, Linux and macOS (macos.yml) packages, then creates a draft GitHub release.
 # Started by hand so tags synced from upstream cannot trigger it. The tag is created when the
 # draft is published. Local alternative: ci/release.sh.
 on:
@@ -56,7 +56,7 @@ jobs:
       - name: Install Qt
         shell: bash
         run: |
-          python ci/install-qt-windows.py --version 6.12.0 --output "$RUNNER_TOOL_CACHE/Qt" | tee qt-install.log
+          python ci/install-qt.py --version 6.12.0 --output "$RUNNER_TOOL_CACHE/Qt" | tee qt-install.log
           echo "QT_ROOT_DIR=$(cygpath -w "$(tail -1 qt-install.log | tr -d '\r')")" >> "$GITHUB_ENV"
       - uses: seanmiddleditch/gha-setup-ninja@3b1f8f94a2f8254bd26914c4ab9474d4f0015f67 # v6
       - name: Build, test and smoke run
@@ -120,9 +120,14 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  macos:
+    name: macOS packages
+    needs: verify
+    uses: ./.github/workflows/macos.yml
+
   publish:
     name: Create draft release
-    needs: [windows, linux]
+    needs: [windows, linux, macos]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
