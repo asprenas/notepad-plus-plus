@@ -10,7 +10,6 @@
 #include <cstdlib>
 #include <cassert>
 #include <cstring>
-#include <cctype>
 
 #include <string>
 #include <string_view>
@@ -40,17 +39,17 @@ namespace {
 
 bool IsAWordChar(int ch, bool sqlAllowDottedWord) noexcept {
 	if (!sqlAllowDottedWord)
-		return (ch < 0x80) && (isalnum(ch) || ch == '_');
+		return (ch < 0x80) && (IsAlphaNumeric(ch) || ch == '_');
 	else
-		return (ch < 0x80) && (isalnum(ch) || ch == '_' || ch == '.');
+		return (ch < 0x80) && (IsAlphaNumeric(ch) || ch == '_' || ch == '.');
 }
 
 bool IsAWordStart(int ch) noexcept {
-	return (ch < 0x80) && (isalpha(ch) || ch == '_');
+	return (ch < 0x80) && (IsUpperOrLowerCase(ch) || ch == '_');
 }
 
 bool IsADoxygenChar(int ch) noexcept {
-	return (islower(ch) || ch == '$' || ch == '@' ||
+	return (IsLowerCase(ch) || ch == '$' || ch == '@' ||
 	        ch == '\\' || ch == '&' || ch == '<' ||
 	        ch == '>' || ch == '#' || ch == '{' ||
 	        ch == '}' || ch == '[' || ch == ']');
@@ -60,8 +59,18 @@ bool IsANumberChar(int ch, int chPrev) noexcept {
 	// Not exactly following number definition (several dots are seen as OK, etc.)
 	// but probably enough in most cases.
 	return (ch < 0x80) &&
-	       (isdigit(ch) || toupper(ch) == 'E' ||
-	        ch == '.' || ((ch == '-' || ch == '+') && chPrev < 0x80 && toupper(chPrev) == 'E'));
+	       (IsADigit(ch) || MakeUpperCase(ch) == 'E' ||
+	        ch == '.' || ((ch == '-' || ch == '+') && chPrev < 0x80 && MakeUpperCase(chPrev) == 'E'));
+}
+
+constexpr int GetQuoteComplement(int ch) noexcept {
+	switch (ch) {
+	case '<': return '>';
+	case '(': return ')';
+	case '{': return '}';
+	case '[': return ']';
+	default: return ch;
+	}
 }
 
 typedef unsigned int sql_state_t;
@@ -397,6 +406,7 @@ private:
 	OptionsSQL options;
 	OptionSetSQL osSQL;
 	SQLStates sqlStates;
+	SparseState<int> qComplements;
 
 	WordList keywords1;
 	WordList keywords2;
@@ -448,6 +458,8 @@ void SCI_METHOD LexerSQL::Lex(Sci_PositionU startPos, Sci_Position length, int i
 	LexAccessor styler(pAccess);
 	StyleContext sc(startPos, length, initStyle, styler);
 	int styleBeforeDCKeyword = SCE_SQL_DEFAULT;
+
+	int qComplement = qComplements.StartAt(sc.currentLine);
 
 	for (; sc.More(); sc.Forward()) {
 		// Determine if the current state should terminate.
@@ -532,7 +544,7 @@ void SCI_METHOD LexerSQL::Lex(Sci_PositionU startPos, Sci_Position length, int i
 			} else if (!IsADoxygenChar(sc.ch)) {
 				char s[100];
 				sc.GetCurrentLowered(s, sizeof(s));
-				if (!isspace(sc.ch) || !kw_pldoc.InList(s + 1)) {
+				if (!IsASpace(sc.ch) || !kw_pldoc.InList(s + 1)) {
 					sc.ChangeState(SCE_SQL_COMMENTDOCKEYWORDERROR);
 				}
 				sc.SetState(styleBeforeDCKeyword);
@@ -562,33 +574,10 @@ void SCI_METHOD LexerSQL::Lex(Sci_PositionU startPos, Sci_Position length, int i
 			}
 			break;
 		case SCE_SQL_QOPERATOR:
-			// Locate the unique Q operator character
-			sc.Complete();
-			char qOperator = 0x00;
-			for (Sci_Position styleStartPos = sc.currentPos; styleStartPos > 0; --styleStartPos) {
-				if (styler.StyleAt(styleStartPos - 1) != SCE_SQL_QOPERATOR) {
-					qOperator = styler.SafeGetCharAt(styleStartPos + 2);
-					break;
-				}
-			}
-
-			char qComplement = 0x00;
-
-			if (qOperator == '<') {
-				qComplement = '>';
-			} else if (qOperator == '(') {
-				qComplement = ')';
-			} else if (qOperator == '{') {
-				qComplement = '}';
-			} else if (qOperator == '[') {
-				qComplement = ']';
-			} else {
-				qComplement = qOperator;
-			}
-
 			if (sc.Match(qComplement, '\'')) {
 				sc.Forward();
 				sc.ForwardSetState(SCE_SQL_DEFAULT);
+				qComplements.Delete(sc.currentLine);
 			}
 			break;
 		}
@@ -598,6 +587,8 @@ void SCI_METHOD LexerSQL::Lex(Sci_PositionU startPos, Sci_Position length, int i
 			if (sc.Match('q', '\'') || sc.Match('Q', '\'')) {
 				sc.SetState(SCE_SQL_QOPERATOR);
 				sc.Forward();
+				qComplement = GetQuoteComplement(sc.chNext);
+				qComplements.Set(sc.currentLine, qComplement);
 			} else if (IsADigit(sc.ch) || (sc.ch == '.' && IsADigit(sc.chNext)) ||
 			          ((sc.ch == '-' || sc.ch == '+') && IsADigit(sc.chNext) && !IsADigit(sc.chPrev))) {
 				sc.SetState(SCE_SQL_NUMBER);

@@ -237,6 +237,9 @@ bool getParamVal(wchar_t c, ParamVector & params, std::wstring & value)
 		if (token[0] == '-' && lstrlen(token) >= 2 && token[1] == c) //dash, and enough chars
 		{
 			value = (token+2);
+			if (value.empty())
+				return false;
+
 			params.erase(params.begin() + i);
 			return true;
 		}
@@ -257,6 +260,9 @@ bool getParamValFromString(const wchar_t *str, ParamVector & params, std::wstrin
 		if (pos != std::wstring::npos && pos == 0)
 		{
 			value = (token + lstrlen(str));
+			if (value.empty())
+				return false;
+
 			params.erase(params.begin() + i);
 			return true;
 		}
@@ -290,7 +296,25 @@ intptr_t getNumberFromParam(char paramName, ParamVector & params, bool & isParam
 		return -1;
 	}
 	isParamePresent = true;
-	return static_cast<intptr_t>(std::stoll(numStr));
+
+	long long res = -1;
+	try {
+		res = std::stoll(numStr);
+	}
+	catch (const std::invalid_argument&) // not a number
+	{
+		return -1;
+	}
+	catch (const std::out_of_range&) // number is too large
+	{
+		return -1;
+	}
+	catch (...)
+	{
+		return -1;
+	}
+
+	return static_cast<intptr_t>(res);
 }
 
 std::wstring getEasterEggNameFromParam(ParamVector & params, unsigned char & type)
@@ -361,25 +385,53 @@ const wchar_t FLAG_PLUGIN_MESSAGE[] = L"-pluginMessage=";
 const wchar_t FLAG_MONITOR_FILES[] = L"-monitor";
 const wchar_t FLAG_MONITORING_MODE[] = L"-monitoringMode";
 
-void doException(Notepad_plus_Window & notepad_plus_plus)
+static void doException(Notepad_plus_Window& notepad_plus_plus, SYSTEMTIME stExc, std::wstring& strExcBuf, const UINT cExcBufReservedMinLen)
 {
-	Win32Exception::removeHandler();	//disable exception handler after exception, we don't want corrupt data structures to crash the exception handler
-	::MessageBox(Notepad_plus_Window::gNppHWND, L"Notepad++ will attempt to save any unsaved data. However, data loss is very likely.", L"Recovery initiating", MB_OK | MB_ICONINFORMATION);
+	Win32Exception::removeHandler(); // disable exception handler after exception, we don't want corrupt data structures to crash the exception handler
+	::MessageBoxW(Notepad_plus_Window::gNppHWND,
+		L"Notepad++ will attempt to save any unsaved data.\r\nHowever, data loss is very likely.",
+		L"Notepad++ Recovery initiating",
+		MB_OK | MB_ICONINFORMATION);
 
-	wchar_t tmpDir[1024];
-	GetTempPath(1024, tmpDir);
-	std::wstring emergencySavedDir = tmpDir;
-	emergencySavedDir += L"\\Notepad++ RECOV";
-
-	bool res = notepad_plus_plus.emergency(emergencySavedDir);
-	if (res)
+	const DWORD dwTempPathLen = ::GetTempPathW(cExcBufReservedMinLen, strExcBuf.data()); // always normalized with backslash at the end
+	if (dwTempPathLen == 0) // GetTempPath never returns more than MAX_PATH+1
 	{
-		std::wstring displayText = L"Notepad++ was able to successfully recover some unsaved documents, or nothing to be saved could be found.\r\nYou can find the results at :\r\n";
-		displayText += emergencySavedDir;
-		::MessageBox(Notepad_plus_Window::gNppHWND, displayText.c_str(), L"Recovery success", MB_OK | MB_ICONINFORMATION);
+		strExcBuf = L"Failed to get TEMP location for the recovery output! (error " + std::to_wstring(::GetLastError()) + L")";
+		::MessageBoxW(Notepad_plus_Window::gNppHWND, strExcBuf.c_str(), L"Notepad++ Recovery failure", MB_OK | MB_ICONERROR);
 	}
 	else
-		::MessageBox(Notepad_plus_Window::gNppHWND, L"Unfortunately, Notepad++ was not able to save your work. We are sorry for any lost data.", L"Recovery failure", MB_OK | MB_ICONERROR);
+	{
+		if ((cExcBufReservedMinLen - dwTempPathLen) < (_countof(L"Notepad++_RECOVERY_yyyymmdd_hhmmss") - 1))
+		{
+			::MessageBoxW(Notepad_plus_Window::gNppHWND,
+				L"Failed to establish location for the recovery output, string buffer too small!",
+				L"Notepad++ Recovery failure", MB_OK | MB_ICONERROR);
+		}
+		else
+		{
+			int nWCharsWritten = wsprintfW(strExcBuf.data() + dwTempPathLen, L"Notepad++_RECOVERY_%04u%02u%02u_%02u%02u%02u",
+				stExc.wYear, stExc.wMonth, stExc.wDay, stExc.wHour, stExc.wMinute, stExc.wSecond);
+
+			if (nWCharsWritten == (_countof(L"Notepad++_RECOVERY_yyyymmdd_hhmmss") - 1))
+				strExcBuf.resize(dwTempPathLen + nWCharsWritten);
+			else
+				strExcBuf.resize(dwTempPathLen - 1); // -1 ... strip the GetTempPathW ending backslash
+
+			bool res = notepad_plus_plus.emergency(strExcBuf.c_str());
+			if (res)
+			{
+				strExcBuf +=
+					L"\\\r\n\r\nNotepad++ was able to successfully recover some unsaved documents to the destination above, or nothing to be saved could be found.";
+				::MessageBoxW(Notepad_plus_Window::gNppHWND, strExcBuf.c_str(), L"Notepad++ Recovery success", MB_OK | MB_ICONINFORMATION);
+			}
+			else
+			{
+				::MessageBoxW(Notepad_plus_Window::gNppHWND,
+					L"Unfortunately, Notepad++ was not able to save your work. We are sorry for any data lost.",
+					L"Notepad++ Recovery failure", MB_OK | MB_ICONERROR);
+			}
+		}
+	}
 }
 
 // Looks for -z arguments and strips command line arguments following those, if any
@@ -428,22 +480,22 @@ bool launchUpdater(const std::wstring& updaterFullPath, const std::wstring& upda
 }
 
 
-DWORD nppUacSave(const wchar_t* protectedFilePath2Save, HANDLE hParent, HANDLE remote, size_t size)
+DWORD nppUacSave(const wchar_t* protectedFilePath2Save, size_t size, const wchar_t* wszOnetimeGuid)
 {
-	if (lstrlenW(protectedFilePath2Save) == 0) // safe check (lstrlen returns 0 for possible nullptr)
+	if ( (lstrlenW(protectedFilePath2Save) == 0) || (lstrlenW(wszOnetimeGuid) == 0)) // safe check (lstrlen returns 0 for possible nullptr)
 		return ERROR_INVALID_PARAMETER;
 
-	// remote = handle VALUE in the parent process: get our own read-only, non-inheritable handle on that section
-	HANDLE hLocal = NULL;
-	const BOOL isDup = ::DuplicateHandle(hParent, remote, ::GetCurrentProcess(), &hLocal, FILE_MAP_READ, FALSE, 0);
-	DWORD dwRetCode = isDup ? NO_ERROR : ::GetLastError();
+	std::wstring uniqueMappingName = NPP_MAPPING_PREFIX;
+	uniqueMappingName += wszOnetimeGuid;
+	HANDLE hMapping = ::OpenFileMappingW(FILE_MAP_READ, FALSE, uniqueMappingName.c_str());
+	if (!hMapping)
+		return ::GetLastError();
 
-	if (!isDup)
-		return dwRetCode;
+	DWORD dwRetCode = NO_ERROR;
 
 	// copy the content out of the section, then release it
 	std::string content;
-	void* p = ::MapViewOfFile(hLocal, FILE_MAP_READ, 0, 0, size);
+	void* p = ::MapViewOfFile(hMapping, FILE_MAP_READ, 0, 0, size);
 	if (!p)
 	{
 		dwRetCode = ::GetLastError();
@@ -455,8 +507,10 @@ DWORD nppUacSave(const wchar_t* protectedFilePath2Save, HANDLE hParent, HANDLE r
 		}
 		catch (const std::exception&) { dwRetCode = ERROR_NOT_ENOUGH_MEMORY; }
 		::UnmapViewOfFile(p);
+		p = nullptr;
 	}
-	::CloseHandle(hLocal);
+	::CloseHandle(hMapping);
+	hMapping = NULL;
 
 	if (dwRetCode != NO_ERROR)
 		return dwRetCode;
@@ -481,7 +535,7 @@ DWORD nppUacSave(const wchar_t* protectedFilePath2Save, HANDLE hParent, HANDLE r
 		}
 	}
 
-	writeFileContent(protectedFilePath2Save, content.data(), content.size());
+	dwRetCode = writeFileContentEx(protectedFilePath2Save, content.data(), content.size());
 
 	// set back the possible original file attributes
 	if (isOutputReadOnly || isOutputHidden || isOutputSystem)
@@ -537,16 +591,15 @@ DWORD nppUacCreateEmptyFile(const wchar_t* wszNewEmptyFilePath)
 	return ERROR_SUCCESS;
 }
 
-// Returns a handle to the parent process if (and only if) it's this very notepad++.exe image,
-// otherwise NULL. Caller must CloseHandle() it.
-HANDLE getParentProcessOfThisNotepadPlusPlus()
+// Checks the parent process if it is the same notepad++.exe module.
+bool isParentProcessThisNotepadPlusPlusModule()
 {
 	DWORD currentPid = ::GetCurrentProcessId();
 	DWORD parentPid = 0;
 
 	HANDLE hSnap = ::CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
 	if (hSnap == INVALID_HANDLE_VALUE)
-		return nullptr;
+		return false;
 
 	PROCESSENTRY32W pe32{};
 	pe32.dwSize = sizeof(pe32);
@@ -567,20 +620,19 @@ HANDLE getParentProcessOfThisNotepadPlusPlus()
 	::CloseHandle(hSnap);
 
 	if (!found || parentPid == 0)
-		return nullptr;
+		return false;
 
-	HANDLE hParent = ::OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_DUP_HANDLE, FALSE, parentPid);
+	HANDLE hParent = ::OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, parentPid);
 	if (hParent == nullptr)
-		return nullptr; // parent gone or inaccessible — fail closed
+		return false; // parent gone or inaccessible
 
 	wchar_t parentPath[MAX_PATH] {};
 	DWORD parentPathLen = MAX_PATH;
 	bool gotPath = ::QueryFullProcessImageNameW(hParent, 0, parentPath, &parentPathLen) != 0;
-
 	if (!gotPath)
 	{
 		::CloseHandle(hParent);
-		return nullptr;
+		return false;
 	}
 
 	wchar_t selfImagePath[MAX_PATH] = {};
@@ -588,17 +640,18 @@ HANDLE getParentProcessOfThisNotepadPlusPlus()
 	if (!::QueryFullProcessImageNameW(::GetCurrentProcess(), 0, selfImagePath, &dwSizeSelf))
 	{
 		::CloseHandle(hParent);
-		return nullptr;
+		return false;
 	}
+
+	::CloseHandle(hParent);
 
 	if (_wcsicmp(parentPath, selfImagePath) == 0)
 	{
-		return hParent;
+		return true;
 	}
 	else
 	{
-		::CloseHandle(hParent);
-		return nullptr; // parent is not this notepad++.exe image
+		return false; // parent is not this notepad++.exe module
 	}
 }
 
@@ -646,8 +699,7 @@ int WINAPI wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE /*hPrevInstance
 		if (nppUacOpSign.starts_with(NPP_UAC_OP_PREFIX))
 		{
 			// Check the parent caller to ensure it is Notepad++ and not some other process
-			HANDLE hParent = getParentProcessOfThisNotepadPlusPlus();
-			if (!hParent)
+			if (!isParentProcessThisNotepadPlusPlusModule())
 			{
 				::MessageBox(Notepad_plus_Window::gNppHWND, L"The parent process is not Notepad++. Aborting the operation for security reasons.", L"Notepad++ UAC OPS Warning", MB_OK | MB_ICONERROR);
 				return static_cast<int>(ERROR_ACCESS_DENIED);
@@ -655,23 +707,18 @@ int WINAPI wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE /*hPrevInstance
 
 			if ((__argc == 5) && (nppUacOpSign == NPP_UAC_SAVE_SIGN))
 			{
-				// __wargv[x]: 2 ... protectedFilePath2Save, 3 ... section handle value (valid in the parent process), 4 ... content size in bytes
+				// __wargv[x]: 2 ... protectedFilePath2Save, 3 ... content size in bytes, 4 ... one-time GUID
 				DWORD dwError = NO_ERROR;
 				try {
-					const uintptr_t remoteHandle = static_cast<uintptr_t>(std::stoull(std::wstring(__wargv[3])));
-					const size_t contentSize = static_cast<size_t>(std::stoull(std::wstring(__wargv[4])));
-					dwError = nppUacSave(__wargv[2], hParent, reinterpret_cast<HANDLE>(remoteHandle), contentSize);
+					const size_t contentSize = static_cast<size_t>(std::stoull(std::wstring(__wargv[3])));
+					dwError = nppUacSave(__wargv[2], contentSize, __wargv[4]);
 				}
 				catch ([[maybe_unused]] const std::exception& e)
 				{
 					dwError = ERROR_INVALID_PARAMETER; // conversion error (check e.what() for details)
 				}
-
-				::CloseHandle(hParent);
 				return static_cast<int>(dwError);
 			}
-
-			::CloseHandle(hParent);
 
 			if ((__argc == 4) && (nppUacOpSign == NPP_UAC_SETFILEATTRIBUTES_SIGN))
 			{
@@ -696,6 +743,8 @@ int WINAPI wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE /*hPrevInstance
 				// __wargv[x]: 2 ... newEmptyFilePath
 				return static_cast<int>(nppUacCreateEmptyFile(__wargv[2]));
 			}
+
+			return static_cast<int>(ERROR_INVALID_PARAMETER);
 		}
 	} // Notepad++ UAC OPS////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -757,8 +806,8 @@ int WINAPI wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE /*hPrevInstance
 
 	// getNumberFromParam should be run at the end, to not consuming the other params
 	cmdLineParams._line2go = getNumberFromParam('n', params, isParamePresent);
-    cmdLineParams._column2go = getNumberFromParam('c', params, isParamePresent);
-    cmdLineParams._pos2go = getNumberFromParam('p', params, isParamePresent);
+	cmdLineParams._column2go = getNumberFromParam('c', params, isParamePresent);
+	cmdLineParams._pos2go = getNumberFromParam('p', params, isParamePresent);
 	cmdLineParams._point.x = static_cast<LONG>(getNumberFromParam('x', params, cmdLineParams._isPointXValid));
 	cmdLineParams._point.y = static_cast<LONG>(getNumberFromParam('y', params, cmdLineParams._isPointYValid));
 
@@ -849,7 +898,7 @@ int WINAPI wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE /*hPrevInstance
 	}
 
 	std::wstring quotFileNames = L"";
-    // tell the running instance the FULL path to the new files to load
+	// tell the running instance the FULL path to the new files to load
 	size_t nbFilesToOpen = params.size();
 
 	for (size_t i = 0; i < nbFilesToOpen; ++i)
@@ -868,6 +917,7 @@ int WINAPI wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE /*hPrevInstance
 	//Only after loading all the file paths set the working directory
 	::SetCurrentDirectory(NppParameters::getInstance().getNppPath().c_str());	//force working directory to path of module, preventing lock
 
+	// While using Explorer context menu "Edit with Notepad++" to open files into an existing Notepad++ instance
 	if ((!isMultiInst) && (!TheFirstOne))
 	{
 		HWND hNotepad_plus = ::FindWindow(Notepad_plus_Window::getClassName(), NULL);
@@ -877,8 +927,8 @@ int WINAPI wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE /*hPrevInstance
 			hNotepad_plus = ::FindWindow(Notepad_plus_Window::getClassName(), NULL);
 		}
 
-        if (hNotepad_plus)
-        {
+		if (hNotepad_plus)
+		{
 			// First of all, destroy static object NppParameters
 			nppParameters.destroyInstance();
 
@@ -947,7 +997,7 @@ int WINAPI wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE /*hPrevInstance
 				::DestroyWindow(hIpcSender);
 			}
 			return 0;
-        }
+		}
 	}
 
 	auto upNotepadWindow = std::make_unique<Notepad_plus_Window>();
@@ -975,8 +1025,14 @@ int WINAPI wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE /*hPrevInstance
 	MSG msg{};
 	msg.wParam = 0;
 	Win32Exception::installHandler();
-	MiniDumper mdump;	//for debugging purposes.
+	MiniDumper mdump; // for debugging purposes
 	bool isException = false;
+	int iExceptionCode = 0;
+	static constexpr int EXC_CODE_CPP = static_cast<int>(0xE06D7363u);
+	static constexpr int EXC_CODE_UNKNOWN = static_cast<int>(0xC0000001u); // STATUS_UNSUCCESSFUL (better here than STATUS_UNHANDLED_EXCEPTION 0xC0000144)
+	SYSTEMTIME stException{};
+	static constexpr unsigned int cExcBufReservedMinLen = 1023;
+	std::wstring strExcBuf(cExcBufReservedMinLen + 1, L'\0');
 	try {
 		notepad_plus_plus.init(hInstance, NULL, quotFileNames.c_str(), &cmdLineParams);
 		allowForbidPrivilegeMessages(notepad_plus_plus, ver);
@@ -1000,41 +1056,49 @@ int WINAPI wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE /*hPrevInstance
 	}
 	catch (int i)
 	{
+		::GetLocalTime(&stException);
 		isException = true;
-		wchar_t str[50] = L"God Damned Exception:";
-		wchar_t code[10];
-		wsprintf(code, L"%d", i);
-		wcscat_s(str, code);
-		::MessageBox(Notepad_plus_Window::gNppHWND, str, L"Int Exception", MB_OK);
-		doException(notepad_plus_plus);
+		iExceptionCode = i;
+		strExcBuf = L"God Damned Exception: " + std::to_wstring(i);
+		::MessageBoxW(Notepad_plus_Window::gNppHWND, strExcBuf.c_str(), L"Notepad++ Int Exception", MB_OK | MB_ICONERROR);
+		doException(notepad_plus_plus, stException, strExcBuf, cExcBufReservedMinLen);
 	}
-	catch (std::runtime_error & ex)
+	catch (std::runtime_error& ex)
 	{
+		::GetLocalTime(&stException);
 		isException = true;
-		::MessageBoxA(Notepad_plus_Window::gNppHWND, ex.what(), "Runtime Exception", MB_OK);
-		doException(notepad_plus_plus);
+		iExceptionCode = EXC_CODE_CPP;
+		::MessageBoxA(Notepad_plus_Window::gNppHWND, ex.what(), "Notepad++ Runtime Exception", MB_OK | MB_ICONERROR);
+		doException(notepad_plus_plus, stException, strExcBuf, cExcBufReservedMinLen);
 	}
-	catch (const Win32Exception & ex)
+	catch (const Win32Exception& ex)
 	{
+		::GetLocalTime(&stException);
 		isException = true;
-		wchar_t message[1024];
-		wsprintf(message, L"An exception occurred. Notepad++ cannot recover and must be shut down.\r\nThe exception details are as follows:\r\n"
-			L"Code:\t0x%08X\r\nType:\t%S\r\nException address: 0x%p", ex.code(), ex.what(), ex.where());
-		::MessageBox(Notepad_plus_Window::gNppHWND, message, L"Win32Exception", MB_OK | MB_ICONERROR);
-		mdump.writeDump(ex.info());
-		doException(notepad_plus_plus);
+		iExceptionCode = static_cast<int>(ex.code());
+		wsprintfW(strExcBuf.data(),
+			L"An exception occurred. Notepad++ cannot recover and must be shut down!\r\n\r\nThe exception details are as follows:\r\nCode:\t0x%08X\r\nType:\t%S\r\nException address: 0x%p",
+			ex.code(), ex.what(), ex.where());
+		::MessageBoxW(Notepad_plus_Window::gNppHWND, strExcBuf.c_str(), L"Notepad++ Win32Exception", MB_OK | MB_ICONERROR);
+		mdump.writeDump(ex.info(), stException);
+		doException(notepad_plus_plus, stException, strExcBuf, cExcBufReservedMinLen);
 	}
-	catch (std::exception & ex)
+	catch (std::exception& ex)
 	{
+		::GetLocalTime(&stException);
 		isException = true;
-		::MessageBoxA(Notepad_plus_Window::gNppHWND, ex.what(), "General Exception", MB_OK);
-		doException(notepad_plus_plus);
+		iExceptionCode = EXC_CODE_CPP;
+		::MessageBoxA(Notepad_plus_Window::gNppHWND, ex.what(), "Notepad++ General Exception", MB_OK | MB_ICONERROR);
+		doException(notepad_plus_plus, stException, strExcBuf, cExcBufReservedMinLen);
 	}
 	catch (...) // this shouldn't ever have to happen
 	{
+		::GetLocalTime(&stException);
 		isException = true;
-		::MessageBoxA(Notepad_plus_Window::gNppHWND, "An exception that we did not yet found its name is just caught", "Unknown Exception", MB_OK);
-		doException(notepad_plus_plus);
+		iExceptionCode = EXC_CODE_UNKNOWN;
+		::MessageBoxW(Notepad_plus_Window::gNppHWND, L"An exception that we did not yet found its name is just caught!",
+			L"Notepad++ Unknown Exception", MB_OK | MB_ICONERROR);
+		doException(notepad_plus_plus, stException, strExcBuf, cExcBufReservedMinLen);
 	}
 
 	doUpdateNpp = nppGui._autoUpdateOpt._doAutoUpdate != NppGUI::autoupdate_disabled; // refresh, maybe user activated these opts in Preferences
@@ -1049,5 +1113,5 @@ int WINAPI wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE /*hPrevInstance
 		}
 	}
 
-	return static_cast<int>(msg.wParam);
+	return isException ? iExceptionCode : static_cast<int>(msg.wParam);
 }

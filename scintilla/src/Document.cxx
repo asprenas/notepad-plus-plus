@@ -17,6 +17,7 @@
 #include <stdexcept>
 #include <new>
 #include <utility>
+#include <compare>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -1316,6 +1317,10 @@ constexpr Sci::Position NextTab(Sci::Position pos, Sci::Position tabSize) noexce
 	return ((pos / tabSize) + 1) * tabSize;
 }
 
+constexpr Sci::Position PreviousTab(Sci::Position pos, Sci::Position tabSize) noexcept {
+	return ((pos - 1) / tabSize) * tabSize;
+}
+
 std::string CreateIndentation(Sci::Position indent, int tabSize, bool insertSpaces) {
 	std::string indentation;
 	if (!insertSpaces) {
@@ -1440,8 +1445,7 @@ EncodingFamily Document::CodePageFamily() const noexcept {
 }
 
 void Document::ModifiedAt(Sci::Position pos) noexcept {
-	if (endStyled > pos)
-		endStyled = pos;
+	endStyled = std::min(endStyled, pos);
 }
 
 void Document::CheckReadOnly() {
@@ -1764,6 +1768,21 @@ void Document::DelCharBack(Sci::Position pos) {
 	} else {
 		DeleteChars(pos - 1, 1);
 	}
+}
+
+Sci::Position Document::BackSpace(Sci::Position pos, bool allowLineStartDeletion) {
+	// Returns valid position only for complex cases where changing indentation may have
+	// replaced text so the automatic selection movement may be wrong.
+	const Sci::Line lineCurrentPos = SciLineFromPosition(pos);
+	if (allowLineStartDeletion || (LineStart(lineCurrentPos) != pos)) {
+		const Sci::Position column = GetColumn(pos);
+		const int indentation = GetLineIndentation(lineCurrentPos);
+		if ((column <= indentation) && (column > 0) && backspaceUnindents) {
+			return SetLineIndentation(lineCurrentPos, PreviousTab(indentation, IndentSize()));
+		}
+		DelCharBack(pos);
+	}
+	return Sci::invalidPosition;
 }
 
 int SCI_METHOD Document::GetLineIndentation(Sci_Position line) {
@@ -2691,7 +2710,7 @@ int SCI_METHOD Document::SetLineState(Sci_Position line, int state) {
 	const int statePrevious = States()->SetLineState(line, state, LinesTotal());
 	if (state != statePrevious) {
 		const DocModification mh(ModificationFlags::ChangeLineState, LineStart(line), 0, 0, nullptr,
-			static_cast<Sci::Line>(line));
+			line);
 		NotifyModified(mh);
 	}
 	return statePrevious;
@@ -2829,7 +2848,7 @@ void Document::EOLAnnotationClearAll() {
 
 void Document::IncrementStyleClock() noexcept {
 	// Cyclic increment to detect changes to styles
-	constexpr Sci::Position styleClockMax = 0x100000;
+	constexpr int styleClockMax = 0x100000;
 	styleClock = (styleClock + 1) % styleClockMax;
 }
 
@@ -2850,7 +2869,7 @@ void SCI_METHOD Document::DecorationFillRange(Sci_Position position, int value, 
 bool Document::AddWatcher(DocWatcher *watcher, void *userData) {
 	const WatcherWithUserData wwud(watcher, userData);
 	const std::vector<WatcherWithUserData>::iterator it =
-		std::find(watchers.begin(), watchers.end(), wwud);
+		std::ranges::find(watchers, wwud);
 	if (it != watchers.end())
 		return false;
 	watchers.push_back(wwud);
@@ -2862,7 +2881,7 @@ bool Document::RemoveWatcher(DocWatcher *watcher, void *userData) noexcept {
 		// This can never fail as WatcherWithUserData constructor and == are noexcept
 		// but std::find is not noexcept.
 		const std::vector<WatcherWithUserData>::iterator it =
-			std::find(watchers.begin(), watchers.end(), WatcherWithUserData(watcher, userData));
+			std::ranges::find(watchers, WatcherWithUserData(watcher, userData));
 		if (it != watchers.end()) {
 			watchers.erase(it);
 			return true;
@@ -3184,12 +3203,7 @@ public:
 		position--;
 		return *this;
 	}
-	bool operator==(const ByteIterator &other) const noexcept {
-		return doc == other.doc && position == other.position;
-	}
-	bool operator!=(const ByteIterator &other) const noexcept {
-		return doc != other.doc || position != other.position;
-	}
+	constexpr bool operator==(const ByteIterator &other) const noexcept = default;
 	[[nodiscard]] Sci::Position Pos() const noexcept {
 		return position;
 	}
@@ -3273,17 +3287,11 @@ public:
 		}
 		return *this;
 	}
-	bool operator==(const UTF8Iterator &other) const noexcept {
+	constexpr bool operator==(const UTF8Iterator &other) const noexcept {
 		// Only test the determining fields, not the character widths and values derived from this
 		return doc == other.doc &&
 			position == other.position &&
 			characterIndex == other.characterIndex;
-	}
-	bool operator!=(const UTF8Iterator &other) const noexcept {
-		// Only test the determining fields, not the character widths and values derived from this
-		return doc != other.doc ||
-			position != other.position ||
-			characterIndex != other.characterIndex;
 	}
 	[[nodiscard]] Sci::Position Pos() const noexcept {
 		return position;
@@ -3342,12 +3350,7 @@ public:
 		position = doc->NextPosition(position, -1);
 		return *this;
 	}
-	bool operator==(const UTF8Iterator &other) const noexcept {
-		return doc == other.doc && position == other.position;
-	}
-	bool operator!=(const UTF8Iterator &other) const noexcept {
-		return doc != other.doc || position != other.position;
-	}
+	constexpr bool operator==(const UTF8Iterator &other) const noexcept = default;
 	Sci::Position Pos() const noexcept {
 		return position;
 	}

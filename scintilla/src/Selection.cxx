@@ -11,6 +11,7 @@
 #include <stdexcept>
 #include <system_error>
 #include <utility>
+#include <compare>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -79,26 +80,6 @@ void SelectionPosition::MoveForInsertDelete(bool insertion, Sci::Position startC
 			}
 		}
 	}
-}
-
-bool SelectionPosition::operator >(const SelectionPosition &other) const noexcept {
-	if (position == other.position)
-		return virtualSpace > other.virtualSpace;
-	return position > other.position;
-}
-
-bool SelectionPosition::operator <=(const SelectionPosition &other) const noexcept {
-	if (position == other.position) {
-		return virtualSpace <= other.virtualSpace;
-	}
-	return position <= other.position;
-}
-
-bool SelectionPosition::operator >=(const SelectionPosition &other) const noexcept {
-	if (position == other.position) {
-		return virtualSpace >= other.virtualSpace;
-	}
-	return position >= other.position;
 }
 
 double SelectionPosition::VirtualSpaceWidth(double spaceWidth) const noexcept {
@@ -258,6 +239,15 @@ void SelectionRange::MinimizeVirtualSpace() noexcept {
 		caret.SetVirtualSpace(virtualSpace);
 		anchor.SetVirtualSpace(virtualSpace);
 	}
+}
+
+bool SelectionRange::BackSpaceVirtual() noexcept {
+	const Sci::Position virtualSpace = caret.VirtualSpace();
+	if (virtualSpace) {
+		caret.SetVirtualSpace(virtualSpace - 1);
+		anchor.SetVirtualSpace(virtualSpace - 1);
+	}
+	return virtualSpace;
 }
 
 std::string SelectionRange::ToString() const {

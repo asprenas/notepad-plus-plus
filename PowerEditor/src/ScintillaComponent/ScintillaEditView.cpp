@@ -450,6 +450,7 @@ void ScintillaEditView::init(HINSTANCE hInst, HWND hPere)
 	execute(SCI_INDICSETSTYLE, SCE_UNIVERSAL_FOUND_STYLE_EXT3, INDIC_ROUNDBOX);
 	execute(SCI_INDICSETSTYLE, SCE_UNIVERSAL_FOUND_STYLE_EXT4, INDIC_ROUNDBOX);
 	execute(SCI_INDICSETSTYLE, SCE_UNIVERSAL_FOUND_STYLE_EXT5, INDIC_ROUNDBOX);
+	execute(SCI_INDICSETSTYLE, FINDDLG_HIGHLIGHT_INDIC, INDIC_ROUNDBOX);
 
 	execute(SCI_INDICSETALPHA, SCE_UNIVERSAL_FOUND_STYLE_SMART, 100);
 	execute(SCI_INDICSETALPHA, SCE_UNIVERSAL_FOUND_STYLE, 100);
@@ -461,6 +462,7 @@ void ScintillaEditView::init(HINSTANCE hInst, HWND hPere)
 	execute(SCI_INDICSETALPHA, SCE_UNIVERSAL_FOUND_STYLE_EXT3, 100);
 	execute(SCI_INDICSETALPHA, SCE_UNIVERSAL_FOUND_STYLE_EXT4, 100);
 	execute(SCI_INDICSETALPHA, SCE_UNIVERSAL_FOUND_STYLE_EXT5, 100);
+	execute(SCI_INDICSETALPHA, FINDDLG_HIGHLIGHT_INDIC, 100);
 
 	execute(SCI_INDICSETUNDER, SCE_UNIVERSAL_FOUND_STYLE_SMART, true);
 	execute(SCI_INDICSETUNDER, SCE_UNIVERSAL_FOUND_STYLE, true);
@@ -472,6 +474,7 @@ void ScintillaEditView::init(HINSTANCE hInst, HWND hPere)
 	execute(SCI_INDICSETUNDER, SCE_UNIVERSAL_FOUND_STYLE_EXT3, true);
 	execute(SCI_INDICSETUNDER, SCE_UNIVERSAL_FOUND_STYLE_EXT4, true);
 	execute(SCI_INDICSETUNDER, SCE_UNIVERSAL_FOUND_STYLE_EXT5, true);
+	execute(SCI_INDICSETUNDER, FINDDLG_HIGHLIGHT_INDIC, true);
 
 	NppParameters& nppParams = NppParameters::getInstance();
 	NppGUI& nppGui = nppParams.getNppGUI();
@@ -1248,6 +1251,12 @@ void ScintillaEditView::setCppLexer(LangType langType) const
 		execute(SCI_SETPROPERTY, reinterpret_cast<WPARAM>("lexer.cpp.backquoted.strings"), reinterpret_cast<LPARAM>("1"));
 	}
 
+	if ((langType == L_CS) || (langType == L_JAVA) || (langType == L_FLASH) || (langType == L_SWIFT) || (langType == L_GOLANG))
+	{
+		// these languages use the new feature of Lexilla 5.6.0 to allow custom digit separator of "_", so numbers of the form 1_234_567 will be lexed as numbers still
+		execute(SCI_SETPROPERTY, reinterpret_cast<WPARAM>("lexer.cpp.digit.separator"), reinterpret_cast<LPARAM>("_"));
+	}
+
 	if (langType != L_RC)
 	{
 		const char* doxygenKeyWords = NppParameters::getInstance().getWordList(L_CPP, LANG_INDEX_TYPE2);
@@ -1371,6 +1380,9 @@ void ScintillaEditView::setJsLexer() const
 	execute(SCI_SETPROPERTY, reinterpret_cast<WPARAM>("fold.comment"), reinterpret_cast<LPARAM>("1"));
 	execute(SCI_SETPROPERTY, reinterpret_cast<WPARAM>("fold.cpp.comment.explicit"), reinterpret_cast<LPARAM>("0"));
 	execute(SCI_SETPROPERTY, reinterpret_cast<WPARAM>("fold.preprocessor"), reinterpret_cast<LPARAM>("1"));
+
+	// JS uses the new feature of Lexilla 5.6.0 to allow custom digit separator of "_", so numbers of the form 1_234_567 will be lexed as numbers still
+	execute(SCI_SETPROPERTY, reinterpret_cast<WPARAM>("lexer.cpp.digit.separator"), reinterpret_cast<LPARAM>("_"));
 
 	// Disable track preprocessor to avoid incorrect detection.
 	// In the most of cases, the symbols are defined outside of file.
@@ -1497,6 +1509,9 @@ void ScintillaEditView::setTypeScriptLexer() const
 
 	execute(SCI_SETPROPERTY, reinterpret_cast<WPARAM>("lexer.cpp.track.preprocessor"), reinterpret_cast<LPARAM>("0"));
 	execute(SCI_SETPROPERTY, reinterpret_cast<WPARAM>("lexer.cpp.backquoted.strings"), reinterpret_cast<LPARAM>("1"));
+
+	// TypeScript uses the new feature of Lexilla 5.6.0 to allow custom digit separator of "_", so numbers of the form 1_234_567 will be lexed as numbers still
+	execute(SCI_SETPROPERTY, reinterpret_cast<WPARAM>("lexer.cpp.digit.separator"), reinterpret_cast<LPARAM>("_"));
 }
 
 void ScintillaEditView::setKeywords(LangType langType, const char* keywords, int index) const
@@ -1776,6 +1791,7 @@ void ScintillaEditView::defineDocType(LangType typeDoc)
 	defaultIndicatorStyle._bgColor = blue;
 	pStyle = stylers.findByID(defaultIndicatorStyle._styleID);
 	setSpecialIndicator(pStyle ? *pStyle : defaultIndicatorStyle);
+	execute(SCI_INDICSETFORE, FINDDLG_HIGHLIGHT_INDIC, (pStyle ? *pStyle : defaultIndicatorStyle)._bgColor); // same colour
 
 	defaultIndicatorStyle._styleID = SCE_UNIVERSAL_TAGMATCH;
 	defaultIndicatorStyle._bgColor = RGB(0x80, 0x00, 0xFF);
@@ -2319,8 +2335,13 @@ void ScintillaEditView::restyleBuffer()
 
 void ScintillaEditView::styleChange()
 {
+	// SCI_CLEARDOCUMENTSTYLE resets wrapped line heights: keep the same document line on top
+	const intptr_t firstVisibleDocLine = execute(SCI_DOCLINEFROMVISIBLE, execute(SCI_GETFIRSTVISIBLELINE));
+
 	defineDocType(_currentBuffer->getLangType());
 	restyleBuffer();
+
+	execute(SCI_SETFIRSTVISIBLELINE, execute(SCI_VISIBLEFROMDOCLINE, firstVisibleDocLine));
 }
 
 bool ScintillaEditView::setLexerFromLangID(int langID) const // Internal lexer only
@@ -2375,6 +2396,9 @@ void ScintillaEditView::activateBuffer(BufferID buffer, bool force)
 	// restore the collapsed info
 	const std::vector<size_t> & lineStateVectorNew = newBuf->getHeaderLineState(this);
 	syncFoldStateWith(lineStateVectorNew);
+
+	// the word wrap of the document has to be set before the position is restored
+	wrap(newBuf->isWordWrap());
 
 	restoreCurrentPosPreStep();
 	restoreHiddenLines();
@@ -3373,6 +3397,18 @@ void ScintillaEditView::performGlobalStyles()
 		npcCustomColor = pStyle->_fgColor;
 	}
 	setNpcAndCcUniEOL(npcCustomColor);
+}
+
+void ScintillaEditView::setWhitespaceSize() const
+{
+	if (isShownSpaceAndTab())
+	{
+		const auto zoom = static_cast<int>(execute(SCI_GETZOOM)) / 2;
+		const auto zoomSize = std::max<int>(3, DPIManagerV2::scale(2, _hParent) + zoom);
+		const auto whitespaceSize = std::max<int>(2, (zoomSize + 1) / 2);
+
+		execute(SCI_SETWHITESPACESIZE, whitespaceSize, 0);
+	}
 }
 
 void ScintillaEditView::showNpc(bool willBeShown, bool isSearchResult)

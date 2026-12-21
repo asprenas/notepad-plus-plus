@@ -536,6 +536,7 @@ intptr_t CALLBACK PreferenceDlg::run_dlgProc(UINT message, WPARAM wParam, LPARAM
 					case IDC_BUTTON_CLOSE :
 					case IDCANCEL :
 						display(false);
+						::SendMessage(_hParent, NPPM_INTERNAL_SAVESETTINGS, SAVESETTINGS_PREFERENCES, 0);
 						return TRUE;
 						
 					default :
@@ -1814,6 +1815,7 @@ void EditingSubDlg::initScintParam()
 	::SendDlgItemMessage(_hSelf, IDC_CHECK_DISABLEADVANCEDSCROLL, BM_SETCHECK, svp._disableAdvancedScrolling, 0);
 	::SendDlgItemMessage(_hSelf, IDC_CHECK_LINECUTCOPYWITHOUTSELECTION, BM_SETCHECK, svp._lineCopyCutWithoutSelection, 0);
 	::SendDlgItemMessage(_hSelf, IDC_CHECK_DISABLESELECTEDTEXTDRAGDROP, BM_SETCHECK, svp._disableSelectedTextDragDrop, 0);
+	::SendDlgItemMessage(_hSelf, IDC_CHECK_WORDWRAPBYDEFAULT, BM_SETCHECK, svp._doWrapByDefault, 0);
 }
 
 void EditingSubDlg::changeLineHiliteMode(bool enableSlider)
@@ -2091,6 +2093,10 @@ intptr_t CALLBACK EditingSubDlg::run_dlgProc(UINT message, WPARAM wParam, LPARAM
 					::SendMessage(::GetParent(_hParent), NPPM_INTERNAL_DISABLESELECTEDTEXTDRAGDROP, 0, 0);
 					return TRUE;
 				}
+
+				case IDC_CHECK_WORDWRAPBYDEFAULT:
+					svp._doWrapByDefault = isCheckedOrNot(IDC_CHECK_WORDWRAPBYDEFAULT);
+					return TRUE;
 
 				case IDC_CHECK_RIGHTCLICKKEEPSSELECTION:
 					svp._rightClickKeepsSelection = isCheckedOrNot(IDC_CHECK_RIGHTCLICKKEEPSSELECTION);

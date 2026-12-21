@@ -17,6 +17,7 @@
 
 #include <stdexcept>
 #include <utility>
+#include <compare>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -180,17 +181,23 @@ struct FontDirectWrite : public FontWin {
 		const std::wstring wsLocale = WStringFromUTF8(fp.localeName);
 		const FLOAT fHeight = static_cast<FLOAT>(fp.size);
 		const DWRITE_FONT_STYLE style = fp.italic ? DWRITE_FONT_STYLE_ITALIC : DWRITE_FONT_STYLE_NORMAL;
+		constexpr DWRITE_FONT_WEIGHT minWeight = static_cast<DWRITE_FONT_WEIGHT>(1);
+		constexpr DWRITE_FONT_WEIGHT maxWeight = static_cast<DWRITE_FONT_WEIGHT>(999);
+		const DWRITE_FONT_WEIGHT weight = std::clamp(
+			static_cast<DWRITE_FONT_WEIGHT>(fp.weight), minWeight, maxWeight);
+		const DWRITE_FONT_STRETCH stretch = std::clamp(
+			static_cast<DWRITE_FONT_STRETCH>(fp.stretch), DWRITE_FONT_STRETCH_ULTRA_CONDENSED, DWRITE_FONT_STRETCH_ULTRA_EXPANDED);
 		HRESULT hr = pIDWriteFactory->CreateTextFormat(wsFace.c_str(), nullptr,
-			static_cast<DWRITE_FONT_WEIGHT>(fp.weight),
+			weight,
 			style,
-			static_cast<DWRITE_FONT_STRETCH>(fp.stretch),
-				fHeight, wsLocale.c_str(), pTextFormat.GetAddressOf());
+			stretch,
+			fHeight, wsLocale.c_str(), pTextFormat.GetAddressOf());
 		if (hr == E_INVALIDARG) {
 			// Possibly a bad locale name like "/" so try "en-us".
 			hr = pIDWriteFactory->CreateTextFormat(wsFace.c_str(), nullptr,
-				static_cast<DWRITE_FONT_WEIGHT>(fp.weight),
+				weight,
 				style,
-				static_cast<DWRITE_FONT_STRETCH>(fp.stretch),
+				stretch,
 				fHeight, L"en-us", pTextFormat.ReleaseAndGetAddressOf());
 		}
 		if (SUCCEEDED(hr)) {
@@ -230,6 +237,9 @@ struct FontDirectWrite : public FontWin {
 	FontDirectWrite &operator=(FontDirectWrite &&) = delete;
 	~FontDirectWrite() noexcept override = default;
 	[[nodiscard]] HFONT HFont() const noexcept override {
+		if (!pTextFormat) {
+			return {};
+		}
 		LOGFONTW lf = {};
 		const HRESULT hr = pTextFormat->GetFontFamilyName(lf.lfFaceName, LF_FACESIZE);
 		if (!SUCCEEDED(hr)) {
@@ -327,7 +337,7 @@ class SurfaceD2D : public Surface, public ISetRenderingParams {
 	void Clear() noexcept;
 	void SetFontQuality(FontQuality extraFontFlag);
 	HRESULT GetBitmap(ID2D1Bitmap **ppBitmap);
-	void SetDeviceScaleFactor(const ID2D1RenderTarget *const pD2D1RenderTarget) noexcept;
+	void SetDeviceScaleFactor(const ID2D1RenderTarget *pD2D1RenderTarget) noexcept;
 
 public:
 	SurfaceD2D() noexcept = default;
@@ -1115,7 +1125,7 @@ void ScreenLineLayout::FillTextLayoutFormats(const IScreenLine *screenLine, IDWr
 std::wstring ScreenLineLayout::ReplaceRepresentation(std::string_view text) {
 	const TextWide wideText(text, CpUtf8);
 	std::wstring ws(wideText.buffer, wideText.tlen);
-	std::replace(ws.begin(), ws.end(), L'\t', L'X');
+	std::ranges::replace(ws, L'\t', L'X');
 	return ws;
 }
 

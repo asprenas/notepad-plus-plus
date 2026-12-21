@@ -176,12 +176,14 @@ void writeFileContent(const wchar_t *file2write, const char *content2write)
 		file.writeStr(content2write);
 }
 
-void writeFileContent(const wchar_t *file2write, const char *content2write, size_t length)
+DWORD writeFileContentEx(const wchar_t* file2write, const char* content2write, size_t length)
 {
 	Win32_IO_File file(file2write);
 
 	if (file.isOpened())
 		file.writeStr(content2write, length);
+
+	return file.getLastErrorCode();
 }
 
 
@@ -2169,6 +2171,30 @@ BOOL getDiskFreeSpaceWithTimeout(const wchar_t* dirPath, ULARGE_INTEGER* freeByt
 
 	return data._result;
 }
+
+bool isEnoughFreeDiskSpace(const wchar_t* dirPath, const ULARGE_INTEGER minBytesRequested, bool withTimeoutIO)
+{
+	ULARGE_INTEGER freeBytesForUser{};
+	if (withTimeoutIO)
+	{
+		if (!getDiskFreeSpaceWithTimeout(dirPath, &freeBytesForUser))
+			return false; // cannot determine, rather return false here
+	}
+	else
+	{
+		if (!::GetDiskFreeSpaceExW(dirPath, &freeBytesForUser, nullptr, nullptr))
+			return false; // cannot determine, rather return false here
+	}
+
+	// beware that if a file already exists on disk and the checking here is for a "Save" but not for a "SaveAsDifferentFile" op,
+	// the file current size on disk should also be taken into account (subtracted from) for the overall minBytesRequested param
+	// since the file itself will be overwritten
+	if (freeBytesForUser.QuadPart < minBytesRequested.QuadPart)
+		return false; // not enough
+	else
+		return true; // ok, enough
+}
+
 
 
 //----------------------------------------------------

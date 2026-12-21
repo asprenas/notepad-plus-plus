@@ -10,7 +10,6 @@
 #include <cstdlib>
 #include <cassert>
 #include <cstring>
-#include <cctype>
 
 #include <string>
 #include <string_view>
@@ -109,7 +108,7 @@ char * SCI_METHOD LexerDMIS::UpperCase(char *item)
 
 	itemStart = item;
 	while (item && *item) {
-		*item = toupper(*item);
+		*item = MakeUpperCase(*item);
 		item++;
 	};
 	return itemStart;
@@ -327,7 +326,9 @@ void SCI_METHOD LexerDMIS::Fold(Sci_PositionU startPos, Sci_Position lengthDoc, 
 
 		if (foldWordPossible) {
 			if (setDMISFoldWord.Contains(ch)) {
-				tmpStr[strPos++] = ch;
+				if (strPos < MAX_STR_LEN-1) {
+					tmpStr[strPos++] = ch;
+				}
 			} else {
 				tmpStr = this->UpperCase(tmpStr);
 				if (this->m_codeFoldingStart.InList(tmpStr) && (!noFoldPos)) {
@@ -342,7 +343,9 @@ void SCI_METHOD LexerDMIS::Fold(Sci_PositionU startPos, Sci_Position lengthDoc, 
 			};
 		} else {
 			if (setDMISFoldWord.Contains(ch)) {
-				tmpStr[strPos++] = ch;
+				if (strPos < MAX_STR_LEN-1) {
+					tmpStr[strPos++] = ch;
+				}
 				foldWordPossible = true;
 			};
 		};
