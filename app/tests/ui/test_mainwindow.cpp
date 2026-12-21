@@ -35,14 +35,16 @@ namespace {
 std::string readAll(const QString& path)
 {
     QFile f(path);
-    f.open(QIODevice::ReadOnly);
+    if (!f.open(QIODevice::ReadOnly))
+        qFatal("cannot open %s for reading", qPrintable(path));
     return f.readAll().toStdString();
 }
 
 void writeAll(const QString& path, const QByteArray& bytes)
 {
     QFile f(path);
-    f.open(QIODevice::WriteOnly);
+    if (!f.open(QIODevice::WriteOnly))
+        qFatal("cannot open %s for writing", qPrintable(path));
     f.write(bytes);
 }
 
