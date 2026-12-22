@@ -2,7 +2,7 @@
 
 - 상위 문서: [개발 계획서](qt-cross-platform-port-plan.md) 6.4절
 - 상태: **완료 (미릴리스)** — 코드·빌드·패키징과 M2 실기기 수동 확인까지 완료(2026-12-02, 3.1절). 다음 릴리스에 dmg를 포함한다.
-- 남은 것: GitHub Actions `macOS` workflow 첫 성공(2026-12-18, 2026-12-22 실행은 runner를 배정받지 못해 실패), 외부 배포용 서명·공증(4절)
+- 남은 것: `ci/add-macos-dmg.sh`의 draft 업로드 확인(다음 릴리스. 빌드·시험은 2026-12-23 M2에서 `--no-upload`로 통과: 커밋 `0c79d9b5a`, 테스트 19/19, 패키지 시험 네이티브·Rosetta), GitHub Actions `macOS` workflow 첫 성공(보조 확인용. 2026-12-18, 2026-12-22 실행은 runner를 배정받지 못해 실패), 외부 배포용 서명·공증(4절)
 - 테스트 장비: **M2 MacBook (Apple Silicon, arm64)** — 빌드·테스트·수동 확인·패키징을 모두 이 장비에서 수행한다.
 - x86_64(Intel Mac): 실기기 없음. Universal 2 바이너리를 Rosetta 2로 실행해 기본 동작만 확인한다.
 
@@ -54,7 +54,7 @@ Windows·Linux와 같은 코드베이스로 macOS 빌드·실행·배포를 지�
 | M3-06 | 완료 (수동 확인 2026-12-02) | Finder에서 보기(파일 선택), 기본 앱으로 열기, 터미널에서 열기(한글·공백 경로), `pwsh` 없으면 PowerShell 숨김. Finder·터미널 항목 번역 (#16) |
 | M3-07 | 완료 (수동 확인 2026-12-02) | `osascript` 관리자 암호 창으로 저장. 취소 시 메시지 없이 편집 내용 유지(Windows UAC 취소와 같음), 실패 시 경고 |
 | M4-01 | 완료 | `app/ui/resources/macos/Info.plist.in`, `iconutil`로 만든 `.icns` |
-| M4-02 | 완료 | `ci/package-macos.sh` → `dist/notepadpp-qt-<version>-macos-universal.dmg`. `ci/release.sh --macos-dmg FILE`로 릴리스에 추가 |
+| M4-02 | 완료 | `ci/package-macos.sh` → `dist/notepadpp-qt-<version>-macos-universal.dmg`. `ci/add-macos-dmg.sh`(Actions draft) 또는 `ci/release.sh --macos-dmg FILE`(로컬)로 릴리스에 추가 |
 | M4-03 | 완료 | ad-hoc 서명, `codesign --verify --deep --strict` 통과 |
 | M4-04 | 완료 (수동 확인 2026-12-02) | `ci/test-package-macos.sh`: dmg 마운트·복사, 서명·Universal·Info.plist·번들 외부 참조 검사, 스모크. 새 표준 계정: `~/Applications` 설치(`/Applications`는 관리자 인증 필요), Qt 없이 실행, 설정 생성, 다음으로 열기·기본 앱 지정, 아이콘 |
 | M4-05 | 완료 (수동 확인 2026-12-02) | Rosetta(`arch -x86_64`) 스모크(파일 열기·스크린샷) 통과. /Applications 설치본을 `arch -x86_64`로 실행: 종류 Intel, 열기·편집·저장, Universal 플러그인(textcase) 로드 |

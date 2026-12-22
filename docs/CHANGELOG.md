@@ -22,7 +22,8 @@ macOS 지원 추가, 포트 문구 번역. 수동 확인 결과는 [phase-macos-
 - 영어 UI에서 파일 > 새로 만들기·닫기 문구 유지 (#10). 세션 복원 뒤 탭바, 환경설정 대화상자 배치 (#3). ? 메뉴의 온라인 링크·업데이트 항목 비활성화 (#4).
 
 ### 빌드
-- GitHub Actions `macOS` workflow 추가(수동 실행): Universal 빌드·시험, dmg 생성·시험. `Release` workflow도 이를 호출해 draft에 dmg 포함.
+- GitHub Actions `macOS` workflow 추가(수동 실행): Universal 빌드·시험, dmg 생성·시험. runner를 배정받지 못하는 일이 잦아 보조 확인용.
+- 릴리스의 macOS dmg는 Mac에서 `ci/add-macos-dmg.sh`로 빌드·시험해 `Release` workflow의 draft에 추가.
 - 번역 빌드에 Qt `LinguistTools` 사용(없으면 경고 후 영어). Linux CI 이미지에 `qt6-tools-dev qt6-l10n-tools` (#16).
 - 원본 master 병합(`afe1c971f`, 8.9.9.1 이후): 원본 소스와 번역 갱신. 포트의 기능 기준은 8.9.8.1 그대로다.
 

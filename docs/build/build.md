@@ -214,7 +214,8 @@ bash ci/check-core-rules.sh            # app/core가 QtCore와 UTF-8 std::string
 | `bash ci/package-macos.sh` | `dist/` Universal 2 `.dmg` (macOS 호스트: `macdeployqt`, ad-hoc 서명, `hdiutil`) |
 | `bash ci/test-package-macos.sh` | dmg 마운트 후 서명·Universal·Info.plist·번들 외부 참조 검사, 네이티브와 Rosetta(x86_64) 스모크 실행 |
 | `bash ci/release.sh [--publish] [--macos-dmg FILE]` | 로컬 전체 릴리스 ([release.md](release.md)). macOS dmg는 Mac에서 만들어 `--macos-dmg`로 추가 |
-| GitHub Actions `Release` workflow | GitHub에서 빌드, 시험 후 draft 릴리스 생성 ([release.md](release.md)) |
+| GitHub Actions `Release` workflow | GitHub에서 Windows, Linux 빌드, 시험 후 draft 릴리스 생성 ([release.md](release.md)) |
+| `bash ci/add-macos-dmg.sh [--no-upload] [--replace]` | Mac에서 빌드, 시험한 dmg를 위 draft에 추가 ([release.md](release.md)) |
 
 설치 레이아웃은 CMake `install()` 규칙(`app/ui/CMakeLists.txt`): Windows는 실행 파일 옆 `data/`,
 Linux는 `bin/notepadpp-qt` + `share/notepadpp-qt/data/` + `.desktop`/아이콘/metainfo (앱 ID `io.github.asprenas.notepadpp_qt`).

@@ -30,7 +30,7 @@ Qt 포트의 검증 빌드와 릴리스 빌드가 OS별로 어떤 환경에서 �
 
 릴리스 파일 자체는 `ci/test-package-windows.ps1`, `ci/test-package-linux.sh`, `ci/test-package-macos.sh`로 따로 시험한다.
 
-일상 검증은 개발 장비에서 수행하고, GitHub Actions는 수동 실행 릴리스(`release.yml`)와 macOS 확인(`macos.yml`)에만 사용한다. Actions 릴리스의 Windows 검증은 MSVC만 실행하며 MinGW는 제외한다.
+일상 검증은 개발 장비에서 수행하고, GitHub Actions는 수동 실행 릴리스(`release.yml`)와 macOS 확인(`macos.yml`)에만 사용한다. Actions 릴리스의 Windows 검증은 MSVC만 실행하며 MinGW는 제외한다. macOS dmg는 Mac에서 만들어 draft에 추가한다(`ci/add-macos-dmg.sh`).
 
 ## 3. Windows
 
@@ -117,6 +117,7 @@ M2 MacBook(Apple Silicon, macOS 27)에서 빌드·테스트한다. 작업 목록
 | `macos-release`·`macos-arm64-debug` 프리셋, 번들, Info.plist, 데이터 경로 | 빌드·테스트 통과 |
 | `ci/local-ci.sh --macos` (macOS 호스트 기본값) | 있음. Universal 빌드 + ctest + 스모크 스크린샷 |
 | macOS 패키징·패키지 시험 | `ci/package-macos.sh`, `ci/test-package-macos.sh` |
+| GitHub Actions 릴리스 연동 | `ci/add-macos-dmg.sh`: Mac에서 빌드·시험한 dmg를 draft에 추가 |
 | `ci/release.sh` 연동 | Windows 호스트 전용. Mac에서 만든 dmg를 `--macos-dmg`로 추가 |
 | `app/ui/CMakeLists.txt`의 macOS `install()` 규칙 | 없음 (dmg는 빌드 트리의 번들을 사용) |
 | 서명, 공증 | ad-hoc 서명만 |

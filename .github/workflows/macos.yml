@@ -1,10 +1,10 @@
 name: macOS
 
-# Builds and tests the macOS Universal 2 app and its dmg. Started by hand to check macOS without
-# a release, and called by release.yml. The dmg is ad-hoc signed, not notarized.
+# Builds and tests the macOS Universal 2 app and its dmg. Started by hand, as an extra check only:
+# the job fails when GitHub has no free macOS runner. The dmg of a release is built on a Mac
+# (ci/add-macos-dmg.sh). The dmg is ad-hoc signed, not notarized.
 on:
   workflow_dispatch:
-  workflow_call:
 
 permissions:
   contents: read
