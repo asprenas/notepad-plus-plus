@@ -2,7 +2,7 @@
 
 - 상위 문서: [개발 계획서](qt-cross-platform-port-plan.md) 6.4절
 - 상태: **완료 (미릴리스)** — 코드·빌드·패키징과 M2 실기기 수동 확인까지 완료(2026-12-02, 3.1절). 다음 릴리스에 dmg를 포함한다.
-- 남은 것: `ci/add-macos-dmg.sh` 첫 실행 확인(Mac), GitHub Actions `macOS` workflow 첫 성공(보조 확인용. 2026-12-18, 2026-12-22 실행은 runner를 배정받지 못해 실패), 외부 배포용 서명·공증(4절)
+- 남은 것: `ci/add-macos-dmg.sh`의 draft 업로드 확인(다음 릴리스. 빌드·시험은 2026-12-23 M2에서 `--no-upload`로 통과: 커밋 `0c79d9b5a`, 테스트 19/19, 패키지 시험 네이티브·Rosetta), GitHub Actions `macOS` workflow 첫 성공(보조 확인용. 2026-12-18, 2026-12-22 실행은 runner를 배정받지 못해 실패), 외부 배포용 서명·공증(4절)
 - 테스트 장비: **M2 MacBook (Apple Silicon, arm64)** — 빌드·테스트·수동 확인·패키징을 모두 이 장비에서 수행한다.
 - x86_64(Intel Mac): 실기기 없음. Universal 2 바이너리를 Rosetta 2로 실행해 기본 동작만 확인한다.
 
