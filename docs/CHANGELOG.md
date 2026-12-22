@@ -3,7 +3,9 @@
 버전 규칙: `0.x.y` (베타 전 `0.`). 원본 기준 버전은 각 항목에 표기한다.
 릴리스 절차는 [release.md](build/release.md), 빌드는 [build.md](build/build.md).
 
-## [Unreleased]
+## [0.3.0] - 2026-12-23
+
+원본 기준: Notepad++ 8.9.8.1 (기능). 대상: Windows 10/11 x64, Linux x86_64 glibc 2.35+, macOS 14.4+ (Universal 2).
 
 macOS 지원 추가, 포트 문구 번역. 수동 확인 결과는 [phase-macos-checklist.md](plan/phase-macos-checklist.md).
 

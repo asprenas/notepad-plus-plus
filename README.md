@@ -30,7 +30,7 @@ Supported OS
 
 - **Windows:** Windows 10 (1809 or later) and Windows 11, x64
 - **Linux:** x86_64 with glibc 2.35 or later
-- **macOS:** 14.4 or later (not released yet, can be built from source)
+- **macOS:** 14.4 or later, Apple Silicon and Intel (Universal dmg)
 
 See the [Supported systems information](SUPPORTED_SYSTEM.md) for the packages and the tested systems.
 

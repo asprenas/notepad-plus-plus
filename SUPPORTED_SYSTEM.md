@@ -16,12 +16,12 @@ This table is for **Notepad++ Qt**, the cross-platform port in this repository (
 | **Windows 8.1 and older**                 | -                               | -                      | No                        |
 | **Linux** (glibc 2.35 or later)           | x86_64                          | AppImage, tar.gz       | Yes                       |
 | **Linux** (glibc before 2.35)             | -                               | -                      | No                        |
-| **macOS 14.4 or later**                   | Apple Silicon, Intel \*         | Universal dmg          | Not released yet \*\*     |
+| **macOS 14.4 or later**                   | Apple Silicon, Intel \*         | Universal dmg          | Yes (0.3.0 or later) \*\* |
 | **macOS before 14.4**                     | -                               | -                      | No                        |
 
 \* Intel is checked only with Rosetta 2 on Apple Silicon, not on an Intel Mac.
 
-\*\* The dmg can be built from source and will be part of the next release. See the [build guide](docs/build/build.md).
+\*\* The app is not notarized, so macOS blocks the first start of a downloaded copy. Open it with right click > Open, or run `xattr -dr com.apple.quarantine "/Applications/Notepad++ Qt.app"`.
 
 There are no packages for 32-bit systems, Windows on ARM or Linux on ARM.
 

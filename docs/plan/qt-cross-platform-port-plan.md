@@ -4,7 +4,7 @@
 - 대상 소스: Notepad++ v8.9.8.1 (`PowerEditor/src/resource.h` 기준)
 - 프로젝트 성격: **개인 프로젝트 (독립 포크)** — 업스트림(notepad-plus-plus) 기여 목표 없음
 - 목표 플랫폼: Windows, Linux, macOS ([phase-macos.md](phase-macos.md))
-- 상태: 0~7단계와 macOS 지원 구현 완료, 0.2.2까지 릴리스 (macOS는 다음 릴리스부터). 단계별 결과와 남은 수동 확인은 각 세부 계획서를 본다.
+- 상태: 0~7단계와 macOS 지원 구현 완료, 0.3.0까지 릴리스 (macOS는 0.3.0부터). 단계별 결과와 남은 수동 확인은 각 세부 계획서를 본다.
 
 > 이 문서는 2026-11-02에 쓴 계획서다. 이후 바뀐 결정은 해당 항목에 "변경"으로 적었다. 현재 지원 OS는 [SUPPORTED_SYSTEM.md](../../SUPPORTED_SYSTEM.md), 빌드와 릴리스는 [docs/build/](../build/build.md)를 본다.
 
