@@ -59,6 +59,9 @@ void MainWindow::setUiLanguage(const std::string& fileName)
     }
     m_currentLanguageFile = fileName;
     loadQtTranslation();
+    // The widgets get LanguageChange as a posted event, and QDialogButtonBox then resets its standard
+    // buttons to Qt's text. Deliver it now, before the dialogs get their nativeLang texts.
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::LanguageChange);
     QApplication::setLayoutDirection(m_nativeLang.isRTL() ? Qt::RightToLeft : Qt::LeftToRight);
     rebuildMenus();
     if (m_findDialog)
