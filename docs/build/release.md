@@ -29,9 +29,19 @@
    gh workflow run release.yml --repo asprenas/notepad-plus-plus --ref master -f version=x.y.z
    ```
 
-3. 버전 검사 → Windows MSVC, Linux, macOS 빌드·시험 → 패키지·패키지 시험 → draft 릴리스 순서로 진행된다. MinGW 는 실행하지 않는다.
-   macOS 는 `macos.yml` 을 호출한다. 릴리스 없이 macOS 만 확인하려면 `gh workflow run macos.yml --repo asprenas/notepad-plus-plus --ref <브랜치>` (dmg 는 실행 결과의 `packages-macos` 에 7일 보관).
-4. draft 의 파일과 노트를 확인하고 게시한다. 태그 `vx.y.z` 는 게시할 때 생성된다.
+3. 버전 검사 → Windows MSVC, Linux 빌드·시험 → 패키지·패키지 시험 → draft 릴리스 순서로 진행된다. MinGW 와 macOS 는 실행하지 않는다.
+4. Mac 에서 draft 와 같은 커밋을 받아 dmg 를 추가한다. `gh` 로그인(저장소 Contents 쓰기 권한)이 필요하다.
+
+   ```bash
+   git fetch origin
+   git switch --detach <draft 의 커밋>
+   git submodule update --init --recursive
+   bash ci/add-macos-dmg.sh
+   ```
+
+   작업 트리와 draft 커밋 확인 → 로컬 CI(`--macos`) → 패키지 → 패키지 시험 → dmg 업로드, `SHA256SUMS.txt`·노트 갱신 → 업로드 결과 확인 순서로 진행된다.
+   업로드 전 단계가 실패하면 draft 를 바꾸지 않는다. 업로드 중 실패하면 `--replace` 로 다시 실행한다. `--no-upload` 는 draft 없이 빌드·시험만 한다.
+5. draft 의 파일(dmg 포함)과 노트를 확인하고 게시한다. 태그 `vx.y.z` 는 게시할 때 생성된다.
 
 ### 3.2 로컬
 
@@ -64,12 +74,13 @@
 | `notepadpp-qt-<v>-windows-x64-symbols.zip` | `notepadpp-qt.pdb` (크래시 덤프 분석용, 사용자 배포 불필요) |
 | `notepadpp-qt-<v>-linux-x86_64.AppImage` | Linux (glibc 2.35+, X11·Wayland) |
 | `notepadpp-qt-<v>-linux-x86_64.tar.gz` | Linux 포터블 AppDir (`AppDir/AppRun`) |
-| `notepadpp-qt-<v>-macos-universal.dmg` | macOS Universal 2, ad-hoc 서명 (로컬 릴리스는 `--macos-dmg`로 추가할 때만) |
+| `notepadpp-qt-<v>-macos-universal.dmg` | macOS Universal 2, ad-hoc 서명 (Mac에서 만들어 추가: 3.1절 `ci/add-macos-dmg.sh`, 3.2절 `--macos-dmg`) |
 | `SHA256SUMS.txt` | 체크섬 |
 
 Windows 설치본과 Linux deb, rpm, Flatpak 생성은 차후 버전을 위해 비활성화되어 있다.
 
-GitHub Actions `Release` workflow는 macOS dmg도 만들어 draft에 포함한다. IME·Finder 연동 등 수동 확인은 Mac에서 따로 한다.
+macOS dmg는 Mac에서 만든다. GitHub의 macOS runner를 배정받지 못하는 일이 잦아(2026-12-18, 2026-12-22) `Release` workflow에서 뺐다.
+`macOS` workflow(`macos.yml`)는 보조 확인용으로 수동 실행한다: `gh workflow run macos.yml --repo asprenas/notepad-plus-plus --ref <브랜치>` (dmg는 실행 결과의 `packages-macos`에 7일 보관). IME·Finder 연동 등 수동 확인은 Mac에서 따로 한다.
 
 ## 5. 크래시 덤프 분석
 

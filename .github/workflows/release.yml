@@ -1,6 +1,8 @@
 name: Release
 
-# Builds and tests the Windows, Linux and macOS (macos.yml) packages, then creates a draft GitHub release.
+# Builds and tests the Windows and Linux packages, then creates a draft GitHub release.
+# The macOS dmg is built on a Mac and added to the draft with ci/add-macos-dmg.sh: GitHub often
+# has no macOS runner, which must not block the other packages.
 # Started by hand so tags synced from upstream cannot trigger it. The tag is created when the
 # draft is published. Local alternative: ci/release.sh.
 on:
@@ -120,14 +122,9 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  macos:
-    name: macOS packages
-    needs: verify
-    uses: ./.github/workflows/macos.yml
-
   publish:
     name: Create draft release
-    needs: [windows, linux, macos]
+    needs: [windows, linux]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -147,7 +144,7 @@ jobs:
           VERSION: ${{ inputs.version }}
         run: |
           ( cd dist && sha256sum -- notepadpp-qt-* > SHA256SUMS.txt && cat SHA256SUMS.txt )
-          bash ci/release-notes.sh "$VERSION" "Built by GitHub Actions from commit \`$GITHUB_SHA\`; tests and package tests passed." > release-notes.md
+          bash ci/release-notes.sh "$VERSION" "Windows and Linux packages: built by GitHub Actions from commit \`$GITHUB_SHA\`; tests and package tests passed." > release-notes.md
           prerelease=()
           [[ "$VERSION" == 0.* ]] && prerelease=(--prerelease)
           gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --draft "${prerelease[@]}" \
