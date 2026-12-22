@@ -6,14 +6,16 @@
 - 다음 단계: [7단계 플러그인 API](phase-7-plugin-api.md)
 
 
-> 개발 범위: 현재 대상 플랫폼은 **Windows·Linux**. macOS는 차후 개발 예정이므로 macOS 관련 작업·테스트는 완료 기준에서 제외하고 별도 문서 [macOS 지원 세부 계획](phase-macos.md)에서 관리한다.
+> 개발 범위: 이 단계는 **Windows·Linux** 기준으로 진행했다. macOS 지원은 이후 별도로 추가했으며(2026-12), 작업과 확인 결과는 [macOS 지원 세부 계획](phase-macos.md)에 있다.
+>
+> 이후 바뀐 점: Windows 설치본은 0.2.0까지 배포한 뒤 생성을 비활성화했고(포터블 zip만 배포), 릴리스는 로컬 또는 GitHub Actions에서 만든다. 현재 절차는 [release.md](../build/release.md)를 본다.
 
 ---
 
 ## 1. 목표
 
 Windows·Linux에서 **설치하거나 풀어서 바로 쓰는 배포본**을 만들고, 성능·안정성을 베타 수준으로 끌어올린다.
-GitHub은 저장소로만 쓰므로 빌드·서명·업로드는 로컬에서 수행한다 ([계획서 11.1절](qt-cross-platform-port-plan.md)).
+당시에는 GitHub을 저장소로만 써서 빌드·서명·업로드를 로컬에서 수행했다 ([계획서 11.1절](qt-cross-platform-port-plan.md)).
 
 ## 2. 범위
 
@@ -86,7 +88,7 @@ GitHub은 저장소로만 쓰므로 빌드·서명·업로드는 로컬에서 �
 | P6-01 | Windows: windeployqt 정리, Inno Setup 스크립트, 포터블 zip | 1 |
 | P6-02 | Windows: 파일 연결·탐색기 메뉴(`platform/win`), 관리자 권한 저장 | 1–2 |
 | P6-03 | Linux: AppImage, `.desktop`/MIME/아이콘, 권한 저장 | 2 |
-| P6-04 | (차후 구현 항목: macOS 패키징) | — |
+| P6-04 | macOS 패키징 ([phase-macos.md](phase-macos.md) M4에서 진행) | — |
 | P6-05 | 크래시 리포트, 비정상 종료 후 복구 | 3 |
 | P6-06 | 성능 측정·개선 | 3–4 |
 | P6-07 | `ci/release.sh`, 릴리스 문서, 첫 베타 | 4 |
@@ -120,7 +122,7 @@ GitHub은 저장소로만 쓰므로 빌드·서명·업로드는 로컬에서 �
 | P6-01 | 완료 | `ci/package-windows.ps1`: MSVC Release(PDB 포함) → `cmake --install` → `windeployqt` → MSVC 런타임 앱 폴더 배치(vc_redist 불필요) → 포터블 zip(`doLocalConf.xml`) + `packaging/windows/notepadpp-qt.iss`(Inno Setup) + 심볼 zip. 실행 파일 아이콘·버전 정보(`app/ui/resources/notepadpp-qt.rc.in`), 창 아이콘(원본 `npp.ico`에서 PNG 생성) |
 | P6-02 | 완료 | 설치본 작업: 탐색기 "Edit with Notepad++ Qt"(모든 파일, `HKA\Software\Classes\*\shell`), 파일 연결(ProgID `NotepadPPQt.File`, 확장자 52개 "연결 프로그램" + 기본 앱 Capabilities — Windows 10+ 는 사용자 선택을 프로그램이 바꿀 수 없음). 관리자 권한 저장: `core/platform/FileAccess`(권한 거부 판별) → `ui/ElevatedSave`(같은 실행 파일을 `runas`로 `--elevated-copy` 모드 실행, 기존 파일을 제자리에서 덮어써 ACL 유지) |
 | P6-03 | 완료 | `ci/package-linux.sh` + `ci/docker/appimage.Dockerfile`(Ubuntu 22.04 + 공식 Qt 6.12, linuxdeploy): AppImage(X11·Wayland 플러그인, GTK 플랫폼 테마). `packaging/linux/` `.desktop`(MIME 34종)·metainfo·hicolor 아이콘, CMake `install()` FHS 레이아웃. 권한 저장: `pkexec /bin/sh -c 'cat > 대상'`(소유자·권한 유지) |
-| P6-04 | 차후 | macOS 패키징 ([phase-macos.md](phase-macos.md)) |
+| P6-04 | 완료 (2026-12-02) | macOS 패키징: `ci/package-macos.sh`, `ci/test-package-macos.sh` ([phase-macos.md](phase-macos.md) M4) |
 | P6-05 | 완료 | `ui/CrashHandler`: Windows `MiniDumpWriteDump`, POSIX 시그널 + 백트레이스 → `<설정 폴더>/crash/`. 실행 표식(`npp-running.marker`, 세션 폴더)으로 비정상 종료 감지 → 다음 시작 때 복원 결과와 덤프 위치 안내(비모달). 스냅숏 모드에서 백업 주기마다 session.xml 저장(원본과 같게; 이전에는 종료 때만 저장해 크래시 후 새 탭이 사라짐). 숨은 옵션 `--crash-test`, `--quit-after=<ms>` |
 | P6-06 | 완료 | [performance.md](../reference/performance.md). 대용량 파일 제한(원본 규칙), 탭 200개, 파일에서 찾기, 세션 복원, 시작 시간 개선. `NPP_QT_STARTUP_LOG`, `tools/perf/`, `test_ui_perf` |
 | P6-07 | 완료 | `ci/release.sh`, [release.md](../build/release.md), [CHANGELOG.md](../CHANGELOG.md), 버전 0.1.0 |

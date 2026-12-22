@@ -6,7 +6,7 @@
 - 다음 단계: [1단계 코어 추출](phase-1-core-extraction.md)
 
 
-> 개발 범위: 현재 대상 플랫폼은 **Windows·Linux**. macOS는 차후 개발 예정이므로 macOS 관련 작업·테스트는 완료 기준에서 제외하고 별도 문서 [macOS 지원 세부 계획](phase-macos.md)에서 관리한다.
+> 개발 범위: 이 단계는 **Windows·Linux** 기준으로 진행했다. macOS 지원은 이후 별도로 추가했으며(2026-12), 작업과 확인 결과는 [macOS 지원 세부 계획](phase-macos.md)에 있다.
 
 ---
 
@@ -38,21 +38,23 @@
 | P0-05 | ADS 서브모듈 | `app/thirdparty/qtads` @ `v5.1.1` | 완료 |
 | P0-06 | `DockManager` 인터페이스 + ADS/QT 구현 | `app/ui/docking/` | 완료 |
 | P0-07 | 샘플 앱: 탭 편집기, 열기/저장, 렉서·스타일, 패널 2개 | `app/ui/MainWindow.*`, `editor/LanguageConfig.*` | 완료 |
-| P0-08 | 자동 테스트 (UTF-8, Boost regex, Lexilla, 모델 XML) | `app/tests/test_editor_smoke.cpp` | 완료 |
+| P0-08 | 자동 테스트 (UTF-8, Boost regex, Lexilla, 모델 XML) | `app/tests/test_editor_smoke.cpp` (이후 `core.*`·`ui.*` 테스트로 대체) | 완료 |
 | P0-09 | Linux 이식 문제 수정 (vendored 소스 2건) | [third-party-patches.md](../reference/third-party-patches.md) | 완료 |
 | P0-10 | 로컬 CI (Windows MinGW·MSVC, Linux Docker × ADS/QT) | `ci/local-ci.sh`, `ci/docker/linux.Dockerfile` | 완료 |
 | P0-11 | 도킹 추상화 누수 검사 | `ci/check-docking-abstraction.sh` | 완료 |
 | P0-12 | CLion 실행·디버그 구성 (MSVC + LLDB) | `CMakeUserPresets.json`(로컬), [build.md](../build/build.md) | 완료 |
-| P0-13 | macOS 빌드 환경 | — | 차후 구현 항목으로 이동 |
+| P0-13 | macOS 빌드 환경 | [phase-macos.md](phase-macos.md) M0·M1 | 완료 (2026-12-01) |
 | P0-14 | **한글 IME 수동 확인** (Windows MS IME, Linux ibus/fcitx5) | 확인 결과 기록 | 미완료 |
 | P0-15 | **도킹 수동 확인**: 패널 플로팅 드래그, 재도킹, 재시작 후 복원 | 확인 결과 기록 | 미완료 |
 | P0-16 | Linux 실제 데스크톱 확인 (X11, Wayland) | 확인 결과 기록 | 미완료 |
 | P0-17 | 기능 체크리스트 작성 (메뉴 기준) | `docs/reference/feature-checklist.md` (`tools/gen-feature-checklist.py`로 생성) | 완료 |
-| P0-18 | `Parameters.cpp`, `Buffer.cpp`, `Common.cpp` Win32 API 목록 추출 | 1단계 작업 입력 자료 | 1단계 첫 주로 이동 |
+| P0-18 | `Parameters.cpp`, `Buffer.cpp`, `Common.cpp` Win32 API 목록 추출 | [core-win32-api-inventory.md](../reference/core-win32-api-inventory.md) | 완료 (1단계 P1-01) |
 
 ## 4. 남은 작업 상세
 
-### 4.1 macOS 빌드 (P0-13, 2026-11-09 주)
+### 4.1 macOS 빌드 (P0-13) — 완료
+
+아래는 당시 계획이다. 결과는 [phase-macos.md](phase-macos.md) 3.1절을 본다.
 
 1. Mac 장비 준비: Xcode Command Line Tools, Qt 6.12 macOS kit(Universal) + Qt 5 Compatibility 모듈, CMake, Ninja.
 2. `cmake --preset macos-release` 로 빌드. 예상 수정 지점:
@@ -64,16 +66,16 @@
 
 ### 4.2 수동 확인 (P0-14 ~ P0-16)
 
-자동화가 불가능한 항목이다. 아래 표를 채워 [qt-cross-platform-port-plan.md](qt-cross-platform-port-plan.md) 12.1절에 결과를 남긴다.
+자동화가 불가능한 항목이다. macOS는 [phase-macos-checklist.md](phase-macos-checklist.md)에서 확인했고(M3-02, M3-03), Windows와 Linux는 기록이 없다. 아래 표를 채워 [qt-cross-platform-port-plan.md](qt-cross-platform-port-plan.md) 12.1절에 결과를 남긴다.
 
 | 항목 | Windows | Linux X11 | Linux Wayland | macOS |
 |---|---|---|---|---|
-| 한글 입력 (조합 중 표시, 커서 위치, 확정) | | | | |
-| 한자/일본어 입력 | | | | |
-| 패널 드래그 → 플로팅 | | | | |
-| 플로팅 패널 재도킹, 탭 묶기 | | | | |
+| 한글 입력 (조합 중 표시, 커서 위치, 확정) | | | | 확인 |
+| 한자/일본어 입력 | | | | 한자만 확인 |
+| 패널 드래그 → 플로팅 | | | | 확인 |
+| 플로팅 패널 재도킹, 탭 묶기 | | | | 재도킹만 확인 |
 | 재시작 후 도킹 배치 복원 | | | | |
-| HiDPI (150%, 200%) 표시 | | | | |
+| HiDPI (150%, 200%) 표시 | | | | Retina 확인 |
 
 문제 발견 시: ADS 문제면 `NPP_DOCKING_BACKEND=QT`로 같은 시나리오를 확인해 원인이 ADS인지 앱인지 구분한다.
 

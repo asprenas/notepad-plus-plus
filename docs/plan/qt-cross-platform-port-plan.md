@@ -3,8 +3,10 @@
 - 작성일: 2026-11-02 (v1: Linux 포팅 초안 → v2: Windows/Linux/macOS Qt 통합으로 개정)
 - 대상 소스: Notepad++ v8.9.8.1 (`PowerEditor/src/resource.h` 기준)
 - 프로젝트 성격: **개인 프로젝트 (독립 포크)** — 업스트림(notepad-plus-plus) 기여 목표 없음
-- 목표 플랫폼: Windows, Linux (즉시) / macOS (M2 MacBook으로 진행, [phase-macos.md](phase-macos.md))
-- 상태: 초안 v2.1 — 주요 결정 사항 확정 (2026-11-02, 4.2절)
+- 목표 플랫폼: Windows, Linux, macOS ([phase-macos.md](phase-macos.md))
+- 상태: 0~7단계와 macOS 지원 구현 완료, 0.2.2까지 릴리스 (macOS는 다음 릴리스부터). 단계별 결과와 남은 수동 확인은 각 세부 계획서를 본다.
+
+> 이 문서는 2026-11-02에 쓴 계획서다. 이후 바뀐 결정은 해당 항목에 "변경"으로 적었다. 현재 지원 OS는 [SUPPORTED_SYSTEM.md](../../SUPPORTED_SYSTEM.md), 빌드와 릴리스는 [docs/build/](../build/build.md)를 본다.
 
 ---
 
@@ -20,7 +22,7 @@
 - Windows 쉘 확장(Explorer 컨텍스트 메뉴), 기존 NSIS/MSI 인스톨러 스크립트
 - Windows 전용 다크모드 구현(`DarkMode/`, `NppDarkMode.cpp`) — Qt 스타일/팔레트로 대체
 - 플러그인 관리자(`PluginsAdmin`)의 원격 설치 기능
-- 업스트림 Notepad++와의 지속적 코드 동기화 (필요 시 기능 단위 수동 반영)
+- 업스트림 Notepad++와의 지속적 코드 동기화 (필요 시 병합, 11.1절. 새 기능은 포트에 따로 이식해야 한다)
 
 ---
 
@@ -123,24 +125,24 @@
 | 항목 | 결정 | 근거 |
 |---|---|---|
 | UI 프레임워크 | Qt 6.5+ LTS (권장 6.8 LTS), Qt Widgets — **전 플랫폼** | 2026-11-02 결정: Windows도 Qt 전환 |
-| 대상 플랫폼 | Windows 10/11 x64, Linux x86_64 (기준: Ubuntu 26.04 / Qt 6.10 이상 배포판), macOS (arm64 + x86_64) | macOS는 2026-11-09 주 추가. Ubuntu 24.04는 Qt 6.4라 패키지 Qt로는 미지원 |
+| 대상 플랫폼 | Windows 10(1809 이상)/11 x64, Linux x86_64 (배포본: glibc 2.35 이상), macOS 14.4 이상 (arm64 + x86_64) | 변경: Linux 배포본은 Ubuntu 22.04 + 공식 Qt 6.12로 빌드(6단계). 배포판 패키지 Qt로 직접 빌드하려면 Qt 6.5 이상이 필요해 Ubuntu 24.04(Qt 6.4)는 제외 |
 | 프로젝트 성격 | 개인 독립 포크 | 2026-11-02 결정 |
 | 편집 엔진 | 동봉된 `scintilla/qt/ScintillaEditBase` | Notepad++와 동일 Scintilla 버전 유지 |
 | 빌드 | CMake 3.24+ 단일 루트 `CMakeLists.txt` + CMake Presets | Qt 6 공식 지원, 3플랫폼 공통 |
-| 의존성 관리 | vcpkg (manifest 모드) 또는 시스템 패키지 + Qt 공식 설치본 | Boost 헤더, ADS(Qt Advanced Docking System) |
+| 의존성 관리 | Qt 공식 설치본 또는 시스템 패키지, 저장소에 포함된 소스, ADS는 git submodule | 변경: vcpkg는 쓰지 않음 |
 | 언어 표준 | C++20 | |
 | 컴파일러 | MSVC 2022 또는 MinGW 13 (Windows), GCC 13+/Clang 17+ (Linux), Apple Clang (macOS) | 로컬 CI에서 MinGW 13.1과 MSVC 19.51(VS 2026, Qt `msvc2022_64` kit) 둘 다 검증 |
 | 정규식 | 기존 `boostregex` 유지 | 검색 동작 동일성 확보 |
-| 패키징 | Windows: 설치본(Qt IFW/Inno Setup/WiX 중 택1) + 포터블 zip, Linux: AppImage → Flatpak/deb/rpm, macOS: `.app` + `.dmg` | |
-| CI | **로컬 전용** `ci/local-ci.sh` (Windows MinGW·MSVC + Linux Docker, ADS/QT 백엔드). GitHub Actions 사용 안 함 | 2026-11-02 결정: GitHub은 저장소로만 사용 |
+| 패키징 | Windows: 포터블 zip, Linux: AppImage + tar.gz, macOS: `.app` + `.dmg` | 변경: Windows 설치본(Inno Setup)과 Flatpak/deb/rpm은 구현했으나 비활성화 |
+| CI | 로컬 `ci/local-ci.sh` (Windows MinGW·MSVC, Linux Docker, macOS). GitHub Actions는 수동 실행 `Release`, `macOS` workflow만 | 변경: 2026-11-02에는 로컬 전용이었으나 0.2.2부터 Actions 릴리스 추가 |
 
 ### 4.2 추가 확정 사항 (2026-11-02, 판단 자료: 부록 A, B)
 
 | 항목 | 결정 | 적용 |
 |---|---|---|
 | 내부 문자열 | **UTF-8 `std::string`** 으로 전환 | 1단계(코어 추출)에서 동시 진행. 규칙은 부록 A.4 |
-| 도킹 | **`DockManager` 추상화 계층 + ADS 구현** | 구현은 언제든 교체 가능해야 함 (QDockWidget/KDDockWidgets 등). 설계 규칙은 부록 B.4 |
-| 포크 명칭/설정 폴더 | **현 단계에서는 정하지 않음** | 로컬 개인 사용 단계. 설정 폴더는 기존 Notepad++ 경로 규칙을 그대로 사용. 외부 배포 시점에 재검토 |
+| 도킹 | **`DockManager` 추상화 계층 + ADS 구현** | 구현은 언제든 교체 가능해야 함 (QDockWidget/KDDockWidgets 등). 설계 규칙은 부록 B.4. 변경: 0.2.1부터 기본 백엔드는 `QT`(QDockWidget), `ADS`는 선택 옵션 |
+| 포크 명칭/설정 폴더 | 처음에는 정하지 않음 | 변경: 이름은 "Notepad++ Qt", 설정 폴더는 `Notepad++Qt`(Linux `notepad++qt`)로 원본과 분리 (2026-11-03) |
 
 ---
 
@@ -222,7 +224,7 @@
 
 ### 6.2 Windows
 - 배포: `windeployqt`로 Qt DLL 동봉, MSVC 런타임 포함.
-- 사용자 설정 경로는 `%APPDATA%\Notepad++Qt` (원본 Notepad++의 `%APPDATA%\Notepad++`와 분리, 2026-11-03 결정). `doLocalConf.xml`(포터블 모드) 동작 유지. 로컬 개인 사용 단계에서는 별도 폴더를 두지 않음. 원본 Notepad++와 설정을 공유하게 되므로, 테스트 중에는 포터블 모드(`doLocalConf.xml`) 사용을 권장 — 원본 설정 파일 손상 방지.
+- 사용자 설정 경로는 `%APPDATA%\Notepad++Qt` (원본 Notepad++의 `%APPDATA%\Notepad++`와 분리, 2026-11-03 결정). `doLocalConf.xml`(포터블 모드) 동작 유지.
 - 관리자 권한 저장(UAC) 흐름 재설계.
 
 ### 6.3 Linux
@@ -249,8 +251,8 @@
 현 구조: Win32 DLL + `HWND` 전달 + `SendMessage(NPPM_*)` 253개 메시지. Qt 전환 후에는 **Windows에서도 기존 플러그인 바이너리 호환 불가** (`HWND`/메시지 루프 전제).
 
 계획:
-1. **1차 릴리스**: 플러그인 미지원.
-2. **2차**: 새 C ABI 정의 (`npp_plugin_api.h`)
+1. **1차 릴리스**(0.1.0): 플러그인 미지원.
+2. **2차**(0.2.0에서 완료, [7단계](phase-7-plugin-api.md)): 새 C ABI 정의 (`npp_plugin_api.h`)
    - `.dll`/`.so`/`.dylib` 동적 로딩(`QLibrary`), 함수 테이블 기반 API(`struct NppApi { ... }`)
    - 기존 `NPPM_*` 의미를 함수로 대응시키는 호환 shim → 기존 플러그인 소스 재컴파일 포팅 비용 최소화
    - Scintilla 접근은 기존과 동일하게 `SCI_*` 메시지(`send` 함수 포인터) 제공
@@ -316,6 +318,8 @@
 
 ## 11. 제안 디렉터리 구조
 
+초기 제안이다. 실제 구조와 다른 점: 루트 `data/`, `vcpkg.json`, `app/platform/`은 없다. 데이터 파일은 `PowerEditor/`에서 빌드할 때 복사하고, 플랫폼 코드는 `app/core/platform/{win,posix}/`와 `app/ui/`에 있다. `pugixml`·`uchardet`은 `PowerEditor/src`의 소스를 그대로 빌드하므로 `PowerEditor/`를 삭제할 수 없다. 플러그인은 `app/plugin-api/`와 `app/plugins/`에 있다.
+
 ```
 notepad-plus-plus/
 ├─ CMakeLists.txt, CMakePresets.json   # 신규 루트 (3플랫폼 공용)
@@ -344,13 +348,13 @@ notepad-plus-plus/
 | 항목 | 내용 |
 |---|---|
 | 저장소 | `https://github.com/asprenas/notepad-plus-plus` (업스트림 fork, **공개**) |
-| remote | `origin` = fork, `upstream` = `notepad-plus-plus/notepad-plus-plus` (참조용, 동기화 안 함) |
+| remote | `origin` = fork, `upstream` = `notepad-plus-plus/notepad-plus-plus` (참조·병합용) |
 | 기준점 | 업스트림 태그 `v8.9.8.1` (`dd40fe4`) — fork에도 태그 push |
 | 작업 브랜치 | `master` (fork 기본 브랜치). 초기 작업 브랜치 `qt-port`(기준점에서 분기)는 2026-11-07 이후 갱신하지 않으며 `master`에 포함되어 있다 |
 | 기능 브랜치 | `master`에서 `feat/`·`fix/`·`docs/<주제>` 분기 → PR → merge commit으로 병합 |
-| 업스트림 수정 반영 | 필요한 수정만 `upstream` fetch 후 `cherry-pick` 또는 수동 반영 |
+| 업스트림 수정 반영 | `upstream/master`를 필요할 때 병합 (최근 2026-12-22, `afe1c971f`, 8.9.9.1 이후). 병합은 원본 소스와 번역만 갱신하며, 포트의 기능 기준은 8.9.8.1 그대로다. 병합 뒤 [third-party-patches.md](../reference/third-party-patches.md)의 수정이 남아 있는지 확인한다 |
 | 공개 저장소 유의 | 비밀정보(인증서, 서명 키, 토큰) 커밋 금지 |
-| CI | **GitHub은 저장소로만 사용, CI는 로컬에서만 수행** (2026-11-02). fork의 GitHub Actions 비활성화(저장소 설정 `actions enabled=false`). push 전 `bash ci/local-ci.sh` 실행 |
+| CI | push 전 `bash ci/local-ci.sh` 실행. GitHub Actions는 수동 실행 workflow(`release.yml`, `macos.yml`)만 사용. 변경: 2026-11-02에는 Actions를 비활성화했다 |
 
 ---
 
@@ -359,18 +363,18 @@ notepad-plus-plus/
 - [x] 결정 사항 확정: 문자열 UTF-8, `DockManager` + ADS, 명칭/설정 폴더 보류 (2026-11-02)
 - [x] 소스 관리 구성: fork `qt-port` 브랜치, 기준 태그 `v8.9.8.1` (2026-11-02, 11.1절)
 - [x] 업스트림 CI 워크플로 제거(`CI_build.yml`, `release-notifier.yml`, `appveyor.yml`), fork GitHub Actions 비활성화 (2026-11-02)
-- [ ] 문자열 변환 규칙 문서화 및 `L"`/`std::wstring` 일괄 변환 스크립트 작성 (부록 A.4) — 1단계 착수 시
+- [x] 문자열 변환 규칙 (부록 A.4) — 코어는 UTF-8 `std::string`만 사용, `ci/check-core-rules.sh`로 검사 (1단계)
 - [x] `DockManager` 인터페이스 작성: `app/ui/docking/DockManager.h` (부록 B.4)
 - [x] ADS를 git submodule로 추가: `app/thirdparty/qtads` @ `v5.1.1`
 - [x] 루트 CMake + Presets: Windows(MinGW/MSVC), Linux(GCC), macOS(프리셋만) 구성
 - [x] `scintilla/qt/ScintillaEditBase` + `lexilla` + `boostregex` + `pugixml` CMake 타깃화 (`app/thirdparty/CMakeLists.txt`)
 - [x] 샘플 Qt 앱: 파일 열기/저장, 렉서 적용, `langs.model.xml`·`stylers.model.xml` 키워드·색상 적용, 한글 UTF-8 표시
-- [ ] **한글 IME 입력 수동 확인** (Windows MS IME, Linux ibus/fcitx5) — 자동 테스트 불가, 사용자 확인 필요
-- [x] 로컬 CI `ci/local-ci.sh`: Windows(MinGW, MSVC) / Linux(Docker, Ubuntu 26.04) × ADS/QT 백엔드 → 2026-11-09 주 macOS 추가
-- [ ] macOS 빌드 환경: Xcode CLT, Qt 6 (Universal), `macdeployqt` 동작 확인 (2026-11-09 주)
-- [~] 도킹 스파이크: ADS/QT 두 백엔드로 탭 그룹·상태 저장·백엔드 전환 시 레이아웃 폴백 확인 (Windows, Linux offscreen). **남음**: 플로팅 드래그 수동 확인, Linux Wayland/X11 실기, macOS
-- [ ] `Parameters.cpp`, `Buffer.cpp`, `Common.cpp`의 Win32 API 사용 목록 상세 추출 — 1단계 착수 시
-- [ ] 기능 체크리스트(메뉴 기준 전체 기능 목록) 작성 → 단계별 범위 확정
+- [ ] **한글 IME 입력 수동 확인** (Windows MS IME, Linux ibus/fcitx5) — 자동 테스트 불가, 사용자 확인 필요. macOS는 확인 완료
+- [x] 로컬 CI `ci/local-ci.sh`: Windows(MinGW, MSVC) / Linux(Docker, Ubuntu 26.04) × ADS/QT 백엔드. macOS는 2026-12-01 추가
+- [x] macOS 빌드 환경: Xcode CLT, Qt 6 (Universal), `macdeployqt` 동작 확인 (2026-12-01)
+- [~] 도킹 스파이크: ADS/QT 두 백엔드로 탭 그룹·상태 저장·백엔드 전환 시 레이아웃 폴백 확인 (Windows, Linux offscreen). macOS 수동 확인 완료(2026-12-01). **남음**: Windows, Linux Wayland/X11 실기에서 플로팅 드래그 수동 확인
+- [x] `Parameters.cpp`, `Buffer.cpp`, `Common.cpp`의 Win32 API 사용 목록 상세 추출 — [core-win32-api-inventory.md](../reference/core-win32-api-inventory.md)
+- [x] 기능 체크리스트(메뉴 기준 전체 기능 목록) 작성 → 단계별 범위 확정 — [feature-checklist.md](../reference/feature-checklist.md)
 
 ---
 
@@ -496,6 +500,8 @@ notepad-plus-plus/
 ### B.4 결정 및 설계 규칙
 
 **결정(2026-11-02): `DockManager` 추상화 계층 + ADS 구현.** 언제든 다른 구현(QDockWidget, KDDockWidgets 등)으로 교체할 수 있어야 한다.
+
+**변경(0.2.1, 2026-11-09): 기본 백엔드를 `QT`(QDockWidget)로 바꿨다.** `ADS`는 전환 검토용 선택 옵션으로 유지한다.
 
 설계 규칙:
 1. **ADS 타입은 `ui/docking/ads/` 밖으로 노출 금지.** 다른 코드는 `DockManager` 인터페이스만 include한다. ADS 헤더를 include하는 파일은 이 디렉터리 안에만 둔다 (CI에서 grep으로 검사).

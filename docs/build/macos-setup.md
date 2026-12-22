@@ -31,7 +31,7 @@
 
 ## 선택
 
-- [ ] **GitHub CLI** (`brew install gh`) — PR·릴리스 작업 (`ci/release.sh`)
+- [ ] **GitHub CLI** (`brew install gh`) — PR, GitHub Actions workflow 실행 (`ci/release.sh`는 Windows 호스트 전용)
 - [ ] **IDE**: CLion, VS Code(+CMake Tools), Qt Creator 중 하나 (Qt Creator는 Qt Installer에서 함께 설치 가능)
 - [ ] **한국어 입력 소스** — 시스템 설정 → 키보드 → 입력 소스에 "2벌식" 추가 (IME 확인, M3-02)
 

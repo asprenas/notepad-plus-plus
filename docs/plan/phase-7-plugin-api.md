@@ -5,7 +5,7 @@
 - 선행: [6단계 패키징/안정화](phase-6-packaging-stabilization.md) 완료 (베타 배포 후)
 
 
-> 개발 범위: 현재 대상 플랫폼은 **Windows·Linux**. macOS는 차후 개발 예정이므로 macOS 관련 작업·테스트는 완료 기준에서 제외하고 별도 문서 [macOS 지원 세부 계획](phase-macos.md)에서 관리한다.
+> 개발 범위: 이 단계는 **Windows·Linux** 기준으로 진행했다. macOS 지원은 이후 별도로 추가했으며(2026-12), 작업과 확인 결과는 [macOS 지원 세부 계획](phase-macos.md)에 있다.
 
 ---
 

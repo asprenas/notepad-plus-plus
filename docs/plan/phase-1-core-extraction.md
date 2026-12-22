@@ -6,7 +6,7 @@
 - 다음 단계: [2단계 MVP](phase-2-mvp.md)
 
 
-> 개발 범위: 현재 대상 플랫폼은 **Windows·Linux**. macOS는 차후 개발 예정이므로 macOS 관련 작업·테스트는 완료 기준에서 제외하고 별도 문서 [macOS 지원 세부 계획](phase-macos.md)에서 관리한다.
+> 개발 범위: 이 단계는 **Windows·Linux** 기준으로 진행했다. macOS 지원은 이후 별도로 추가했으며(2026-12), 작업과 확인 결과는 [macOS 지원 세부 계획](phase-macos.md)에 있다.
 
 ---
 
@@ -49,7 +49,7 @@
 |---|---|---|
 | P1-01 | `Parameters.cpp`, `Buffer.cpp`, `Common.cpp`, `NppIO.cpp`의 Win32 API 호출을 함수 단위로 목록화 (0단계 P0-18 이관) | `docs/reference/core-win32-api-inventory.md` |
 | P1-02 | 클래스별 의존 그래프: 어떤 클래스가 `HWND`, `ScintillaEditView`, `Notepad_plus`에 의존하는지 | 위 문서의 의존 표 |
-| P1-03 | 문자열 변환 스크립트 작성 및 시험 적용 | `tools/convert-wstring.py` |
+| P1-03 | 문자열 변환 스크립트 작성 및 시험 적용 | `tools/convert-wstring.py` (저장소에는 없음) |
 | P1-04 | 설정 파일 왕복 테스트용 샘플 수집: 실제 사용자 설정 폴더 2–3개(익명화) | `app/tests/data/configs/` |
 
 ### 3.1 문자열 변환 스크립트 (P1-03)

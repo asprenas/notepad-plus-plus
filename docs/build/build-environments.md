@@ -3,7 +3,7 @@
 Qt 포트의 검증 빌드와 릴리스 빌드가 OS별로 어떤 환경에서 만들어지는지 정리한다.
 기준 버전은 0.2.2이며, 기존 Win32 빌드(`PowerEditor/visual.net`, `PowerEditor/gcc`)는 대상이 아니다.
 
-빌드 명령은 [build.md](build.md), 릴리스 절차는 [release.md](release.md), macOS 설치 체크리스트는 [macos-setup.md](macos-setup.md), macOS 작업 목록은 [phase-macos.md](../plan/phase-macos.md)를 본다.
+지원 OS 버전은 [SUPPORTED_SYSTEM.md](../../SUPPORTED_SYSTEM.md), 빌드 명령은 [build.md](build.md), 릴리스 절차는 [release.md](release.md), macOS 설치 체크리스트는 [macos-setup.md](macos-setup.md), macOS 작업 목록은 [phase-macos.md](../plan/phase-macos.md)를 본다.
 
 ## 1. 요약
 
@@ -28,7 +28,7 @@ Qt 포트의 검증 빌드와 릴리스 빌드가 OS별로 어떤 환경에서 �
 | Linux | Ubuntu 26.04, Qt 6.10 | Ubuntu 22.04, Qt 6.12.0 | 환경이 달라 검증 통과가 패키지 빌드 통과를 보장하지 않는다 |
 | macOS | 있음 (`--macos`) | 있음 (`ci/package-macos.sh`) | 같은 Mac(또는 Actions `macos-26` runner), 같은 Qt kit |
 
-릴리스 파일 자체는 `ci/test-package-windows.ps1`, `ci/test-package-linux.sh`로 따로 시험한다.
+릴리스 파일 자체는 `ci/test-package-windows.ps1`, `ci/test-package-linux.sh`, `ci/test-package-macos.sh`로 따로 시험한다.
 
 일상 검증은 개발 장비에서 수행하고, GitHub Actions는 수동 실행 릴리스(`release.yml`)와 macOS 확인(`macos.yml`)에만 사용한다. Actions 릴리스의 Windows 검증은 MSVC만 실행하며 MinGW는 제외한다.
 
@@ -97,7 +97,7 @@ M2 MacBook(Apple Silicon, macOS 27)에서 빌드·테스트한다. 작업 목록
 |---|---|
 | 장비 | M2 MacBook (arm64). x86_64는 Rosetta 2로 기본 동작만 확인 |
 | 컴파일러 | Xcode Command Line Tools의 Apple Clang |
-| Qt | Qt 6.12.1 macOS kit (Universal) + Qt 5 Compatibility 모듈 |
+| Qt | Qt 6.12.1 macOS kit (Universal) + Qt 5 Compatibility 모듈. GitHub Actions는 6.12.0 |
 | CMake 프리셋 | `macos-release` (`arm64;x86_64` Universal 2, 최소 macOS 14.4), `macos-arm64-debug` (일상 개발) |
 | 번들 | `MACOSX_BUNDLE` + `app/ui/resources/macos/Info.plist.in`, 데이터는 `Contents/Resources/data`, 아이콘은 `iconutil`로 만든 `.icns` |
 | 코드페이지 변환 | iconv (`app/core/platform/posix/CodepagePosix.cpp`) |

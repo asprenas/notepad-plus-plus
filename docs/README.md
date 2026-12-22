@@ -18,6 +18,7 @@ docs/
 
 | 하려는 일 | 문서 |
 |---|---|
+| 지원하는 OS와 버전을 확인한다 | [SUPPORTED_SYSTEM.md](../SUPPORTED_SYSTEM.md) |
 | 소스를 빌드한다 | [빌드 가이드](build/build.md) |
 | OS별 컴파일러와 릴리스 파일을 확인한다 | [OS별 빌드 환경과 릴리스 파일](build/build-environments.md) |
 | 릴리스를 만든다 | [릴리스 절차](build/release.md) |

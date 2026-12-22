@@ -26,11 +26,11 @@
 2. GitHub Actions 의 `Release` workflow 를 `master` 에서 수동 실행하고 버전을 입력한다.
 
    ```bash
-   gh workflow run release.yml --ref master -f version=x.y.z
+   gh workflow run release.yml --repo asprenas/notepad-plus-plus --ref master -f version=x.y.z
    ```
 
 3. 버전 검사 → Windows MSVC, Linux, macOS 빌드·시험 → 패키지·패키지 시험 → draft 릴리스 순서로 진행된다. MinGW 는 실행하지 않는다.
-   macOS 는 `macos.yml` 을 호출한다. 릴리스 없이 macOS 만 확인하려면 `gh workflow run macos.yml --ref <브랜치>` (dmg 는 실행 결과의 `packages-macos` 에 7일 보관).
+   macOS 는 `macos.yml` 을 호출한다. 릴리스 없이 macOS 만 확인하려면 `gh workflow run macos.yml --repo asprenas/notepad-plus-plus --ref <브랜치>` (dmg 는 실행 결과의 `packages-macos` 에 7일 보관).
 4. draft 의 파일과 노트를 확인하고 게시한다. 태그 `vx.y.z` 는 게시할 때 생성된다.
 
 ### 3.2 로컬

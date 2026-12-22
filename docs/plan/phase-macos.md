@@ -1,7 +1,8 @@
 # macOS 지원 세부 계획
 
 - 상위 문서: [개발 계획서](qt-cross-platform-port-plan.md) 6.4절
-- 상태: **진행 중** — 코드·빌드·패키징 작업 완료(2026-12-01, 3.1절). 남은 것은 M2 실기기 수동 확인 항목.
+- 상태: **완료 (미릴리스)** — 코드·빌드·패키징과 M2 실기기 수동 확인까지 완료(2026-12-02, 3.1절). 다음 릴리스에 dmg를 포함한다.
+- 남은 것: GitHub Actions `macOS` workflow 첫 성공(2026-12-18, 2026-12-22 실행은 runner를 배정받지 못해 실패), 외부 배포용 서명·공증(4절)
 - 테스트 장비: **M2 MacBook (Apple Silicon, arm64)** — 빌드·테스트·수동 확인·패키징을 모두 이 장비에서 수행한다.
 - x86_64(Intel Mac): 실기기 없음. Universal 2 바이너리를 Rosetta 2로 실행해 기본 동작만 확인한다.
 
@@ -9,25 +10,25 @@
 
 ## 1. 목표
 
-Windows·Linux와 같은 코드베이스로 macOS 빌드·실행·배포를 지원한다. 코어(`npp-core`)와 UI는 이미 Qt/표준 C++ 기반이고 macOS 분기 다수가 구현돼 있으므로, 남은 작업은 **M2 실기기 검증**과 빠진 플랫폼 통합(`QFileOpenEvent`, Info.plist 파일 연결 항목, `local-ci.sh` macOS 네이티브 빌드, dmg/서명)이다.
+Windows·Linux와 같은 코드베이스로 macOS 빌드·실행·배포를 지원한다. 착수 시점에 코어(`npp-core`)와 UI는 이미 Qt/표준 C++ 기반이고 macOS 분기 다수가 구현돼 있어, 작업 범위는 **M2 실기기 검증**과 빠진 플랫폼 통합(`QFileOpenEvent`, Info.plist 파일 연결 항목, `local-ci.sh` macOS 네이티브 빌드, dmg/서명)이다.
 
-## 2. 이미 구현된 것 (검증 대상)
+## 2. 착수 전에 구현돼 있던 것 (검증 대상)
 
 | 항목 | 위치 | 확인 작업 |
 |---|---|---|
 | `macos-release` 프리셋 (`arm64;x86_64`) | `CMakePresets.json` | M1-01 |
-| 설정 경로 `~/Library/Application Support/Notepad++Qt` | `app/core/config/AppPaths.cpp:34` | M1-03 |
+| 설정 경로 `~/Library/Application Support/Notepad++Qt` | `app/core/config/AppPaths.cpp` | M1-03 |
 | 코드페이지 변환 (iconv) | `app/core/platform/posix/CodepagePosix.cpp` | M1-02 |
 | 정규식 UTF-8 로케일 초기화 | `npp::core::initRegexLocale()` | M1-02 |
-| `.app` 번들 (`MACOSX_BUNDLE`, 번들 ID `io.github.asprenas.notepadpp-qt`, 이름, 버전) — CMake 기본 Info.plist 자동 생성 | `app/ui/CMakeLists.txt:139-142` | M4-01 |
-| 번들 데이터 경로 (`Contents/Resources/data`) | `app/ui/CMakeLists.txt:161`, `app/ui/MainWindow.cpp:298` | M4-01 |
-| About/Preferences/Quit 메뉴 역할 | `app/ui/menu/ActionRegistry.cpp:223-229` | M2-01 |
-| 시스템 외관(다크 모드) 추종 | `app/ui/Theme.cpp:62,192` (`colorSchemeChanged`) | M3-04 |
-| 크래시 핸들러 (시그널) | `app/ui/CrashHandler.cpp:25,137` | M3-05 |
+| `.app` 번들 (`MACOSX_BUNDLE`, 번들 ID `io.github.asprenas.notepadpp-qt`, 이름, 버전) — 착수 시점에는 CMake 기본 Info.plist, 현재는 `Info.plist.in` | `app/ui/CMakeLists.txt` | M4-01 |
+| 번들 데이터 경로 (`Contents/Resources/data`) | `app/ui/CMakeLists.txt`, `app/ui/MainWindow.cpp` | M4-01 |
+| About/Preferences/Quit 메뉴 역할 | `app/ui/menu/ActionRegistry.cpp` | M2-01 |
+| 시스템 외관(다크 모드) 추종 | `app/ui/Theme.cpp` (`colorSchemeChanged`) | M3-04 |
+| 크래시 핸들러 (시그널) | `app/ui/CrashHandler.cpp` | M3-05 |
 | 셸 연동 (Finder 표시 등) | `app/ui/PlatformShell.h` | M3-06 |
-| 관리자 권한 저장 | `app/ui/ElevatedSave.cpp:153` (`osascript`) | M3-07 |
-| `.dylib` 플러그인 탐색·로드 (`Contents/PlugIns`, `<설정 디렉터리>/plugins`) | `app/ui/plugins/PluginHost.cpp:54,264-268,288` | M5-01 |
-| `ci/local-ci.sh` Darwin 호스트 감지 (감지만 됨. 기본 동작은 Docker Linux 빌드, macOS 네이티브 빌드 단계 없음) | `ci/local-ci.sh:33,57-60` | M1-02 |
+| 관리자 권한 저장 | `app/ui/ElevatedSave.cpp` (`osascript`) | M3-07 |
+| `.dylib` 플러그인 탐색·로드 (`Contents/PlugIns`, `<설정 디렉터리>/plugins`) | `app/ui/plugins/PluginHost.cpp` | M5-01 |
+| `ci/local-ci.sh` Darwin 호스트 감지 (착수 시점에는 감지만 하고 macOS 네이티브 빌드 단계는 없었음) | `ci/local-ci.sh` | M1-02 |
 
 ## 3. 작업 목록
 
@@ -69,6 +70,8 @@ Windows·Linux와 같은 코드베이스로 macOS 빌드·실행·배포를 지�
 - ~~**번역 일괄 정리**~~ 완료 (#16, 2026-12-02): 원인은 macOS 문구가 아니라 포트가 추가한 `tr()` 문구 전체(약 364개)에 번역 파일이 없던 것. Qt Linguist(`app/ui/translations/notepadpp-qt_<code>.ts`, 바이너리에 내장)를 도입하고 한국어를 전부 번역했다. 찾기 상태 메시지는 원본 nativeLang `find-status-*` 문구로 바꿔 모든 원본 언어에서 번역된다. 다른 언어는 `.ts`만 추가하면 된다 (4절).
 - ~~**PowerShell (pwsh)**~~ 완료 (2026-12-02): 창 없이 백그라운드로 실행되던 `pwsh`를 터미널 안에서 실행한다. macOS는 `cd` 후 `exec pwsh`하는 임시 `.command` 스크립트(실행 시 스스로 삭제)를 Terminal로 열고(osascript 자동화 권한 불필요), Linux는 터미널별 실행 인자(`--`, `-x`, `-e`)를 쓴다. Finder에서 실행한 앱의 짧은 PATH 때문에 Homebrew 등에 설치된 `pwsh`를 못 찾아 메뉴가 숨겨지던 문제도 수정 (`powerShellPath()`, `app/ui/PlatformShell.h`).
 
+아래 M0~M5 표는 착수 시점의 계획이다. 결과는 위 진행 현황을 본다.
+
 ### M0. M2 개발 환경
 
 | ID | 작업 | 완료 조건 |
@@ -101,7 +104,7 @@ Homebrew Qt는 arm64 전용이라 Universal 빌드에 쓸 수 없다. arm64 단�
 
 | ID | 작업 | 완료 조건 |
 |---|---|---|
-| M3-01 | **`QFileOpenEvent` 구현** (현재 미구현). Finder 더블클릭·Dock 드롭·`open -a`로 전달된 파일 열기. 실행 중이면 기존 인스턴스에서 열기 (단일 인스턴스 IPC와 연결) | 앱 실행 중·미실행 양쪽에서 동작 |
+| M3-01 | **`QFileOpenEvent` 구현** (착수 시점 미구현). Finder 더블클릭·Dock 드롭·`open -a`로 전달된 파일 열기. 실행 중이면 기존 인스턴스에서 열기 (단일 인스턴스 IPC와 연결) | 앱 실행 중·미실행 양쪽에서 동작 |
 | M3-02 | 한국어 2벌식 IME: 조합 중 글자 표시, 후보창·커서 위치, 조합 중 Enter/방향키 | 수동 확인 |
 | M3-03 | HiDPI(Retina) 렌더링·외부 모니터 이동 시 배율 변경, ADS 도킹·플로팅 창·드래그 | 수동 확인 |
 | M3-04 | 시스템 외관 전환 시 테마 즉시 반영 | 수동 확인 |
@@ -119,7 +122,7 @@ Homebrew Qt는 arm64 전용이라 Universal 빌드에 쓸 수 없다. arm64 단�
 | M4-04 | 깨끗한 환경 설치 테스트: M2에 새 macOS 사용자 계정을 만들어 dmg 설치·실행·파일 연결 확인 | 수동 확인 |
 | M4-05 | Rosetta 확인: `arch -x86_64 ./notepadpp-qt`로 실행, 열기/저장/플러그인 로드 | 기본 동작 확인 |
 
-ad-hoc 서명 dmg를 다른 Mac에 내려받으면 quarantine 때문에 Gatekeeper가 차단한다. 배포 안내에 `xattr -dr com.apple.quarantine /Applications/Notepad++Qt.app` 또는 "우클릭 → 열기"를 적는다.
+ad-hoc 서명 dmg를 다른 Mac에 내려받으면 quarantine 때문에 Gatekeeper가 차단한다. 배포 안내에 `xattr -dr com.apple.quarantine "/Applications/Notepad++ Qt.app"` 또는 "우클릭 → 열기"를 적는다.
 
 설치 위치: `/Applications`는 admin 그룹만 쓸 수 있어 표준 계정이 드래그하면 관리자 인증을 요구한다. 관리자 권한이 없으면 `~/Applications`에 설치한다(앱은 위치와 무관하게 동작, 설정은 `~/Library/Application Support/Notepad++Qt/`). 배포 안내에 함께 적는다.
 
@@ -143,17 +146,17 @@ ad-hoc 서명 dmg를 다른 Mac에 내려받으면 quarantine 때문에 Gatekeep
 
 ## 5. 완료 기준
 
-- [ ] M2에서 `bash ci/local-ci.sh` 통과 (빌드 + 코어 테스트 + UI 테스트 + 스모크 스크린샷)
-- [ ] M0~M5 작업 전부 완료
-- [ ] 새 사용자 계정에서 `.dmg` 설치 후 실행·Finder 파일 연결로 열기 확인
-- [ ] Rosetta(x86_64)로 실행·열기·저장 확인
+- [x] M2에서 `bash ci/local-ci.sh` 통과 (빌드 + 코어 테스트 + UI 테스트 + 스모크 스크린샷)
+- [x] M0~M5 작업 전부 완료
+- [x] 새 사용자 계정에서 `.dmg` 설치 후 실행·Finder 파일 연결로 열기 확인
+- [x] Rosetta(x86_64)로 실행·열기·저장 확인
 
 ## 6. 리스크
 
 | 리스크 | 대응 |
 |---|---|
 | Intel 실기기 없음 | Rosetta로 기본 동작만 확인. Intel 전용 문제는 사용자 보고로 대응 |
-| ADS 플로팅 창 동작 차이 | `DockManager` QT 백엔드로 비교, 필요 시 macOS만 QT 백엔드 |
+| ADS 플로팅 창 동작 차이 | 해소: 0.2.1부터 모든 플랫폼의 기본 도킹 백엔드가 `QT` |
 | libiconv 이름 차이 (CP949 등) | `CodepagePosix.cpp` 후보 이름 보강, 인코딩 테스트로 확인 |
 | 서명된 앱이 서명 다른 플러그인을 거부 | ad-hoc 단계는 M5-02로 확인. 공증 단계에서 `disable-library-validation` entitlement 추가 |
 | Universal Qt kit 미설치·Homebrew Qt 혼용 | M0-02에서 `lipo -info`로 확인, `CMAKE_PREFIX_PATH`를 Universal kit로 고정 |

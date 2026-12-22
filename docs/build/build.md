@@ -15,8 +15,8 @@ git submodule update --init --recursive
 |---|---|
 | CMake | 3.24+ |
 | Ninja | 아무 버전 |
-| Qt | 6.5+ (Core, Gui, Widgets, **Core5Compat**), 번역용 LinguistTools (선택) |
-| 컴파일러 | C++20 (MSVC 2022 / MinGW 13 / GCC 13+ / Clang 17+) |
+| Qt | 6.5+ (Core, Gui, Widgets, Network, PrintSupport, **Core5Compat**), 번역용 LinguistTools (선택), 테스트용 Test |
+| 컴파일러 | C++20 (MSVC 2022 / MinGW 13 / GCC 12+ / Clang 17+ / Apple Clang) |
 
 `Core5Compat`는 Scintilla Qt 레이어(`PlatQt.cpp`)의 `QTextCodec` 때문에 필요하다.
 Qt 온라인 설치본에서는 "Qt 5 Compatibility Module"을 선택해야 한다.
@@ -36,7 +36,7 @@ ctest --test-dir build/windows-mingw-debug --output-on-failure
 ./build/windows-mingw-debug/bin/notepadpp-qt.exe
 ```
 
-실행 시 Qt DLL이 `PATH`에 있어야 한다 (배포용 `windeployqt`는 6단계에서 정리).
+실행 시 Qt DLL이 `PATH`에 있어야 한다 (또는 `-DNPP_DEPLOY_QT_RUNTIME=ON`으로 configure하면 빌드 후 `windeployqt`가 DLL을 복사한다).
 
 ## Windows — MSVC
 
@@ -101,6 +101,7 @@ cmake --build --preset linux-release
 |---|---|---|
 | `NPP_DOCKING_BACKEND` | `QT` (기본) / `ADS` | 도킹 구현 선택. `QT`는 QDockWidget 기반 구현, `ADS`는 전환 검토용 선택 옵션 |
 | `BUILD_TESTING` | `ON` (기본) / `OFF` | `app/tests` 빌드 |
+| `NPP_DEPLOY_QT_RUNTIME` | `OFF` (기본) / `ON` | Windows: 빌드 후 `windeployqt` 실행 |
 
 ## 번역
 
@@ -159,13 +160,13 @@ Linux 빌드 볼륨 초기화: `docker volume rm npp-qt-linux-build`
 
 ```bash
 bash ci/check-docking-abstraction.sh   # ADS 사용이 app/ui/docking/ads/ 밖으로 새지 않았는지
+bash ci/check-core-rules.sh            # app/core가 QtCore와 UTF-8 std::string만 쓰는지
 ```
 
-## 설정 저장 위치 (0단계 임시)
+## 설정 저장 위치
 
-0단계 샘플은 창/도킹 상태를 `QSettings`(조직명 `NotepadPlusPlusQt`)에 저장한다.
-Windows: 레지스트리 `HKCU\Software\NotepadPlusPlusQt`, Linux: `~/.config/NotepadPlusPlusQt/`.
 설정 파일 폴더는 `%APPDATA%\Notepad++Qt` (Linux `~/.config/notepad++qt`, macOS `~/Library/Application Support/Notepad++Qt`)이며 원본 Notepad++ 폴더와 분리되어 있다.
+개발 중에는 `-settingsDir=<기존 폴더>`로 실행하면 실제 사용자 설정을 건드리지 않는다.
 
 ## CLion
 
@@ -195,7 +196,7 @@ Windows: 레지스트리 `HKCU\Software\NotepadPlusPlusQt`, Linux: `~/.config/No
    `NPP_DEPLOY_QT_RUNTIME=ON`이면 빌드 후 `windeployqt`가 Qt DLL·플러그인을 실행 파일 옆에 복사하므로
    실행/디버그 구성에 `PATH` 설정이 필요 없다.
 3. CLion에서 `CMakeLists.txt` → **Load CMake Project**, Settings → Build → CMake에서 `clion-msvc-debug` 프로필 활성화.
-4. CMake 로드 후 실행 대상(`notepadpp-qt`, `test_editor_smoke`)별 실행 구성이 자동 생성된다.
+4. CMake 로드 후 실행 대상(`notepadpp-qt`, `test_ui_mainwindow` 등)별 실행 구성이 자동 생성된다.
 5. 디버깅: Settings → Toolchains → **Visual Studio** 툴체인의 Debugger = **Bundled LLDB**.
    CLion이 자동 생성하는 기본 `Debug` 프로필(MinGW 툴체인)은 **비활성화**한다.
    켜져 있으면 MSVC 빌드에 GDB가 붙어 PDB 심볼을 못 읽고 중단점이 동작하지 않는다.

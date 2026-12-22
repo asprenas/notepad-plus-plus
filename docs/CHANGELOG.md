@@ -24,6 +24,11 @@ macOS 지원 추가, 포트 문구 번역. 수동 확인 결과는 [phase-macos-
 ### 빌드
 - GitHub Actions `macOS` workflow 추가(수동 실행): Universal 빌드·시험, dmg 생성·시험. `Release` workflow도 이를 호출해 draft에 dmg 포함.
 - 번역 빌드에 Qt `LinguistTools` 사용(없으면 경고 후 영어). Linux CI 이미지에 `qt6-tools-dev qt6-l10n-tools` (#16).
+- 원본 master 병합(`afe1c971f`, 8.9.9.1 이후): 원본 소스와 번역 갱신. 포트의 기능 기준은 8.9.8.1 그대로다.
+
+### 문서
+- 루트 문서(README, SUPPORTED_SYSTEM, CONTRIBUTING, AGENTS, PR 템플릿)를 Qt 포트 기준으로 변경.
+- `docs/`의 macOS 상태, CI·패키징·도킹 결정 변경, vendored 소스 수정 기록을 현재 코드에 맞게 갱신.
 
 ## [0.2.2] - 2026-11-09
 
