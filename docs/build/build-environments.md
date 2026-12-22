@@ -11,7 +11,7 @@ Qt 포트의 검증 빌드와 릴리스 빌드가 OS별로 어떤 환경에서 �
 |---|---|---|---|---|
 | Windows x64 | 릴리스 중 | MSVC | 6.12.0 `msvc2022_64` | 포터블 zip, 심볼 zip |
 | Linux x86-64 | 릴리스 중 | GCC (g++ 12) | 6.12.0 `gcc_64` | AppImage, tar.gz |
-| macOS | 빌드·패키징 가능 (미릴리스) | Apple Clang | 6.12.1 Universal kit | Universal 2 `.dmg` (ad-hoc 서명) |
+| macOS | 릴리스 중 (0.3.0부터) | Apple Clang | 6.12.1 Universal kit | Universal 2 `.dmg` (ad-hoc 서명) |
 
 모든 대상은 같은 소스를 C++20, CMake 3.24+, Ninja로 빌드하며 Qt 6.5 이상과 Core5Compat 모듈이 필요하다.
 도킹 백엔드는 기본값 `QT`를 사용한다. `ADS`는 전환 검토용 선택 옵션이다.
