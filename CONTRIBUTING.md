@@ -2,18 +2,17 @@
 
 ***Ask not what Notepad++ can do for you - ask what you can do for Notepad++***
 
-## Reporting Issues
+These rules are for **Notepad++ Qt**, the cross-platform port in this repository. To contribute to the original Win32 Notepad++, see the [upstream rules](https://github.com/notepad-plus-plus/notepad-plus-plus/blob/master/CONTRIBUTING.md).
 
-Bug reports are appreciated. Following a few guidelines listed below will help speed up the process of getting them fixed.
+## Reporting problems
 
-1. Search the issue tracker to see if it has already been reported.
-2. Disable your plugins to see if one of them is the problem. You can do this by renaming your `plugins` folder to something else.
-3. Only report an issue with a plugin if it is one of the standard plugins included in the Notepad++ installation. Any other plugin issue should be reported to its respective issue tracker (see e.g. [plugin_list_x86.md](https://github.com/notepad-plus-plus/nppPluginList/blob/master/doc/plugin_list_x86.md) or [plugin_list_x64.md](https://github.com/notepad-plus-plus/nppPluginList/blob/master/doc/plugin_list_x64.md) to find the homepage with further information on that for a plugins). The standard plugins include (for v7.9.5):
-    * NppExport
-    * Converter
-    * mimeTools
-4. Fill the complete information: a template will be shown when you create an issue. Please fill the complete information in the template. To fill the field **Debug Information** you can get it from your Notepad++ via menu `?>Debug Info...`. Please take your time to fill these information. If you don't bother to complete the information we need to help you, we won't bother to solve your problem either.
-    
+GitHub Issues are disabled in this repository. If you can fix a problem, open a pull request and describe the problem in it:
+
+1. Check the [change log](docs/CHANGELOG.md) and the existing pull requests to see if it has already been fixed.
+2. Start with the `-noPlugin` command line option to see if a plugin is the problem.
+3. Give the steps to reproduce it, the OS, and the text of the menu `?>Debug Info...`.
+
+Do not report problems of the port to the original Notepad++ project, unless they also happen in the original Win32 version.
 
 ## Pull Requests
 
@@ -23,11 +22,11 @@ Bug reports are appreciated. Following a few guidelines listed below will help s
 Just do your contribution if you have something to offer, and your pull requests are welcome.
 
 However, they may be rejected for various reasons:
-- All Pull Requests, except for translations and user documentation, need to be attached to a issue or comment on GitHub -- whether they are implementing feature requests, feature enhancements, or bug fixes.  Any PR that is not attached to an Issue is likely to be rejected.
-- If you want to make some GUI enhancement like renaming some graphic items or fixing typos, please create the issue instead of the pull requests.  Do not submit a PR for these kinds of requests: let an administrator review the Issue and implement the typo fix or item rename. PRs for fixing typos or renaming graphic items are likely to be rejected.
-- A project administrator will review every Pull Request.  If the PR meets all the requirements, follows the guidelines, follows the coding style, and the administrator feels it's appropriate to add to the codebase, the PR may be approved and merged (approval can be explicit through the `Accepted` tag on the Issue and/or PR before merging, or implicit by merging it without other tagging first).  The administrator or other project volunteers may request improvements to a PR.  The administrator may choose to reject a PR if the administrator does not believe it meets requirements, follows guidelines or coding style, or otherwise feels it is not appropriate to add to the code base.
+- Every Pull Request, except for translations and user documentation, needs to describe the problem it solves or the feature it adds, and link the related Pull Requests with `#NN` if there are any. Do not use `fix #NNNNN` with issue numbers of the original project.
+- Pull Requests only for fixing typos or renaming graphic items are likely to be rejected.
+- A project administrator will review every Pull Request.  If the PR meets all the requirements, follows the guidelines, follows the coding style, and the administrator feels it's appropriate to add to the codebase, the PR may be approved and merged (approval can be implicit by merging it).  The administrator or other project volunteers may request improvements to a PR.  The administrator may choose to reject a PR if the administrator does not believe it meets requirements, follows guidelines or coding style, or otherwise feels it is not appropriate to add to the code base.
 
-Opening an issue beforehand allows the administrators and the community to discuss bugs and enhancements before work begins, preventing wasted effort.
+For a large change, open a draft Pull Request early. It allows the change to be discussed before most of the work is done, preventing wasted effort.
 
 ### AI assisted Pull Requests
 
@@ -36,12 +35,12 @@ Opening an issue beforehand allows the administrators and the community to discu
 
 - You must read and understand the [requirements](AGENTS.md) and follow the requirements for the "contributor" mentioned there.
 - You must disclose your use of an LLM in the commit message and include the model used in a `Co-Authored-By` trailer.
-- You should write the commit message yourself.
 - You should write code comments yourself.
 - You must be able to explain, in your own words, every line of code in a patch you created with the help of an LLM.
-- You must not use an LLM when communicating with others; write pull request description, comments, and replies yourself.
-- You must enable GitHub Actions on your fork. All required build workflows must pass successfully, with no new compiler warnings.
-- You must test the executable locally. You can download the artifacts created by GitHub Actions on your fork.
+- You must not use an LLM when communicating with others; write comments and replies yourself.
+- You must enable GitHub Actions on your fork. All required build workflows must pass successfully, with no new compiler warnings. The workflows are started by hand.
+- You must run `bash ci/local-ci.sh` before pushing, and say which platforms were not built or tested.
+- You must test the executable locally. You can build it with the [build guide](docs/build/build.md) (Korean), or download the artifacts created by GitHub Actions on your fork.
 - You must read and understand the comments on and reasons for closed pull requests, and incorporate that feedback into the updated code before submitting a new PR similar to a previously closed one.
 - You are limited to seven concurrently open pull requests.
 
@@ -50,25 +49,37 @@ Opening an issue beforehand allows the administrators and the community to discu
 
 ### Guidelines for pull requests
 
-1. Respect existing Notepad++ coding style. Observe the code near your intended change, and attempt to preserve the style of that code with the changes you make.
+1. Respect the existing coding style. Observe the code near your intended change, and attempt to preserve the style of that code with the changes you make.
 2. Create a new branch for each PR. **Make sure your branch name wasn't used before** - you can add date (for example `patch3_20200528`) to ensure its uniqueness.
 3. Single feature or bug-fix per PR.
 4. Create a PR with a single commit to make the review process easier.
 5. For the PR of translation, don't guess or use the next version number. Use the current version number instead.
 6. Make your modification compact - don't reformat source code in your request. It makes code review more difficult.
-7. PR of reformatting (changing of ws/TAB, line endings or coding style) of source code won't be accepted. Use issue trackers for your request instead.
-8. Typo fixing and code refactoring won't be accepted - please create issues with title started with `TYPO` to request the changing.
+7. PR of reformatting (changing of ws/TAB, line endings or coding style) of source code won't be accepted.
+8. PR of only typo fixing or code refactoring won't be accepted.
 9. The PR for the enhancement of Function List parser should also include unit test. Please refer [here](https://npp-user-manual.org/docs/function-list/#contribute-your-new-or-enhanced-parser-rule-to-the-notepad-codebase) for more information. 
-10. Address the review change requests by pushing new commits to the same PR. Avoid amending a commit and then force pushing it. All the PR commits are squashed before merging to the main branch.
-11. When creating new PR, try to base it on latest master.
-12. Normally you don't need to merge `upstream/master` (using git or via github sync), if your PR is based on older `upstream/master`. If you need to base it on latest `master` (e.g. to check and fix merge conflict), use commands `git fetch upstream` to get latest `master` and then `git rebase upstream/master` to rebase it onto this latest `upstream/master`.
-13. Finally, please test your pull requests, at least once.
+10. Address the review change requests by pushing new commits to the same PR. Avoid amending a commit and then force pushing it.
+11. When creating new PR, base it on the latest `master` of this repository, not on the `master` of the original project.
+12. Do not merge the original project's `master` in your PR: the maintainer does it separately. If you need to fix a merge conflict, rebase your branch onto the latest `master` of this repository.
+13. Finally, please test your pull requests, at least once. The port supports Windows, Linux and macOS (see [supported systems](SUPPORTED_SYSTEM.md)): say in the PR on which of them you tested.
 
 In short: The easier the code review is, the better the chance your pull request will get accepted.
 
 ### Coding style
 
 ![stay clean](https://notepad-plus-plus.org/assets/images/good-bad-practice.jpg)
+
+#### CODE OF THE QT PORT
+
+The code in `app/` has its own style. Where it differs from the sections below, follow this list and the code near your change:
+
+- Indent with 4 white-spaces, not tabs.
+- The opening brace of a function is on its own line. The opening brace of `if`, `for`, `while` and `switch` is on the same line, and the braces can be omitted for a single statement.
+- Member variables of classes start with `m_`.
+- `app/core/` uses QtCore only (no QtGui or QtWidgets) and UTF-8 `std::string`. Windows headers and wide strings are allowed only in `app/core/platform/win/`. `ci/check-core-rules.sh` checks it.
+- Wrap new UI text in `tr()`, or use the existing text of the original language files if there is one. See the translation section of the [build guide](docs/build/build.md).
+
+The sections below are the style of the original Notepad++ code (`PowerEditor/`). Their other advice is also useful for the port.
 
 #### GENERAL
 

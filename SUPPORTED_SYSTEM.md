@@ -1,27 +1,37 @@
 
 ## Supported OS Table
 
-* The column **OS** is the list of different MS Windows generations.
-* The column **last version can be run** is for the status of the latest release to be run under the OS. If the current (latest) version can be run under the specific OS, then the `current version`  will be indicated instead of version number.
-* The column **supported** contains the status of Notepad++ team supporting Notepad++ under the specific OS. It means if a bug is present under an OS no more supported but not under supported OS, then this issue won't be treated by the team.
+This table is for **Notepad++ Qt**, the cross-platform port in this repository (Windows, Linux and macOS). For the original Win32 Notepad++, see the [upstream table](https://github.com/notepad-plus-plus/notepad-plus-plus/blob/master/SUPPORTED_SYSTEM.md).
 
-|           OS            | last version can be run  |      supported            |
-|-------------------------|--------------------------|---------------------------|
-| **Windows 95**          | v3.9                     |          No               |
-| **Windows 98**          | v6.0                     |          No               |
-| **Windows ME**          | v6.0                     |          No               |
-| **Windows NT 4.0**      | v4.7.3                   |          No               |
-| **Windows 2000**        | v6.6.9                   |          No               |
-| **Windows XP**          | v7.9.2                   |          No               |
-| **Windows Server 2003** | v7.9.2                   |          No               |
-| **Windows Vista**       | v8.4.6  \*               |          No               |
-| **Windows Server 2008** | v8.4.6  \*               |          No               |
-| **Windows 7**           | current version          |          No               |
-| **Windows 8**           | current version          |          No               |
-| **Windows 8.1**         | current version          |          Yes              |
-| **Windows 10**          | current version          |          Yes              |
-| **Windows 11**          | current version          |          Yes              |
+* The column **OS** is the OS version or distribution.
+* The column **architecture** is the CPU architecture of the package.
+* The column **package** is the file to run under the OS. Released packages are on the [releases page](https://github.com/asprenas/notepad-plus-plus/releases).
+* The column **supported** is the status of the support. A bug which is present only under an OS that is not supported won't be treated.
 
-\* The current version of Notepad++ built by GCC can be run under Vista & Server 2008
+|           OS                              | architecture                    | package                | supported                 |
+|-------------------------------------------|---------------------------------|------------------------|---------------------------|
+| **Windows 11**                            | x64                             | portable zip           | Yes                       |
+| **Windows 10** (1809 or later)            | x64                             | portable zip           | Yes                       |
+| **Windows 10** (before 1809)              | -                               | -                      | No                        |
+| **Windows 8.1 and older**                 | -                               | -                      | No                        |
+| **Linux** (glibc 2.35 or later)           | x86_64                          | AppImage, tar.gz       | Yes                       |
+| **Linux** (glibc before 2.35)             | -                               | -                      | No                        |
+| **macOS 14.4 or later**                   | Apple Silicon, Intel \*         | Universal dmg          | Not released yet \*\*     |
+| **macOS before 14.4**                     | -                               | -                      | No                        |
 
-*Note that the list is meant for the last SP of each version*
+\* Intel is checked only with Rosetta 2 on Apple Silicon, not on an Intel Mac.
+
+\*\* The dmg can be built from source and will be part of the next release. See the [build guide](docs/build/build.md).
+
+There are no packages for 32-bit systems, Windows on ARM or Linux on ARM.
+
+### Linux distributions
+
+glibc 2.35 or later means Ubuntu 22.04, Debian 12, Fedora 36 or later. The AppImage is tested on Ubuntu 22.04, Ubuntu 24.04, Debian 12 and Fedora 41. X11 and Wayland can both be used.
+
+### Where the minimum versions come from
+
+* **Windows and macOS**: the packages contain Qt 6.12, which needs Windows 10 1809 or macOS 14.4. Qt 6.12 is the [last Qt version to support Windows 10](https://doc.qt.io/qt-6/windows.html).
+* **Linux**: the packages are built on Ubuntu 22.04 (glibc 2.35).
+
+See [build environments](docs/build/build-environments.md) (Korean) for the compilers, Qt versions and package files of each OS.
