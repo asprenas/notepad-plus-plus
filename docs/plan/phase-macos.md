@@ -122,7 +122,7 @@ Homebrew Qt는 arm64 전용이라 Universal 빌드에 쓸 수 없다. arm64 단�
 | M4-04 | 깨끗한 환경 설치 테스트: M2에 새 macOS 사용자 계정을 만들어 dmg 설치·실행·파일 연결 확인 | 수동 확인 |
 | M4-05 | Rosetta 확인: `arch -x86_64 ./notepadpp-qt`로 실행, 열기/저장/플러그인 로드 | 기본 동작 확인 |
 
-ad-hoc 서명 dmg를 다른 Mac에 내려받으면 quarantine 때문에 Gatekeeper가 차단한다. 배포 안내에 `xattr -dr com.apple.quarantine "/Applications/Notepad++ Qt.app"` 또는 "우클릭 → 열기"를 적는다.
+ad-hoc 서명 dmg를 다른 Mac에 내려받으면 quarantine 때문에 Gatekeeper가 차단한다. 배포 안내에 `xattr -dr com.apple.quarantine "/Applications/Notepad++ Qt.app"` 또는 한 번 실행해 차단된 뒤 시스템 설정 → 개인정보 보호 및 보안 → "그래도 열기"를 적는다. "우클릭 → 열기"는 macOS 14에서만 되고 macOS 15부터는 막혔다.
 
 설치 위치: `/Applications`는 admin 그룹만 쓸 수 있어 표준 계정이 드래그하면 관리자 인증을 요구한다. 관리자 권한이 없으면 `~/Applications`에 설치한다(앱은 위치와 무관하게 동작, 설정은 `~/Library/Application Support/Notepad++Qt/`). 배포 안내에 함께 적는다.
 
