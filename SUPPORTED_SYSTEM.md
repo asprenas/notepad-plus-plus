@@ -21,7 +21,7 @@ This table is for **Notepad++ Qt**, the cross-platform port in this repository (
 
 \* Intel is checked only with Rosetta 2 on Apple Silicon, not on an Intel Mac.
 
-\*\* The app is not notarized, so macOS blocks the first start of a downloaded copy. Open it with right click > Open, or run `xattr -dr com.apple.quarantine "/Applications/Notepad++ Qt.app"`.
+\*\* The app is not notarized, so macOS blocks the first start of a downloaded copy. Run `xattr -dr com.apple.quarantine "/Applications/Notepad++ Qt.app"`, or try to open it once and then click System Settings > Privacy & Security > Open Anyway. Right click > Open works only on macOS 14.
 
 There are no packages for 32-bit systems, Windows on ARM or Linux on ARM.
 

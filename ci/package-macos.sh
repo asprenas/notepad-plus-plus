@@ -10,7 +10,8 @@
 #
 # The ad-hoc signed app is not notarized: a downloaded copy is blocked by Gatekeeper until
 # the quarantine attribute is removed (xattr -dr com.apple.quarantine "/Applications/Notepad++ Qt.app")
-# or it is opened with right click > Open.
+# or it is allowed in System Settings > Privacy & Security > Open Anyway (right click > Open
+# works only on macOS 14).
 #
 # Usage: ci/package-macos.sh [--dist DIR]
 # Output: dist/notepadpp-qt-<version>-macos-universal.dmg
